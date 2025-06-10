@@ -1,0 +1,11 @@
+# Ignore artifacts
+.next/
+.turbo/
+_next/
+build
+coverage
+node_modules
+public
+
+# Ignore generated files
+*.generated.*

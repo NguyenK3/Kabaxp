@@ -1,0 +1,6 @@
+next.config.ts
+.git
+.gitignore
+node_modules
+Dockerfile
+.env
