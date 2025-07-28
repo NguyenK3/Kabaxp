@@ -452,7 +452,7 @@ body {
     }
 
     .bg-logo-icon {
-        background-image: url("../assets/bg-logo-icon.mp4");
+        background-image: url("../assets/bg-logo-icon.gif");
         background-size: cover;
         background-position: center;
         background-repeat: no-repeat;
