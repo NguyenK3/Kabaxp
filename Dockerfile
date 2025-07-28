@@ -9,7 +9,7 @@ COPY package*.json ./
 RUN npm install
 
 # Copy application code
-COPY . .
+COPY .. .
 
 # Expose the development port
 EXPOSE 3000

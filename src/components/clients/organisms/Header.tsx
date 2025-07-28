@@ -16,14 +16,17 @@ const Header_Client = () => {
 
    return (
       <header
-         className="bg-black text-white flex items-center justify-between px-5 py-4 z-10 shadow sticky">
+         className="h-[20%] bg-transparent text-white flex items-center justify-between px-5 py-4 z-10 shadow relative">
          <div className="flex items-center justify-center space-x-5">
             <Avatar>
                <AvatarImage src="https://github.com/shadcn.png" />
                <AvatarFallback>CN</AvatarFallback>
+
+
             </Avatar>
             <div>
-               <span className="font-logo backdrop-blur-xl shadow-2xl">Kabaxp</span>
+               <div className="relative"></div>
+               <span className="bg-text-logo text-logo animate-logo font-logo shadow-2xs">Kabaxp</span>
             </div>
          </div>
          <nav>
