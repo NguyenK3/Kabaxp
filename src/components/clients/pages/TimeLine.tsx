@@ -4,6 +4,8 @@ import SectionIntro from "@/components/clients/molecules/SectionIntro";
 import SectionCompany from "@/components/clients/molecules/SectionCompany";
 import TimeLineItems from "@/components/clients/molecules/TimeLineItems";
 import SectionLogo from "@/components/clients/molecules/SectionLogo";
+import PricingPage from "@/components/clients/organisms/PricePage";
+import IntegrationsSection from "@/components/clients/organisms/IntegrationsSection";
 
 
 const TimeLine = () => {
@@ -47,6 +49,8 @@ const TimeLine = () => {
             </div>
             <SectionCompany/>
             <SectionLogo/>
+            <PricingPage/>
+            <IntegrationsSection/>
         </div>
     )
 }

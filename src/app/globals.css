@@ -458,6 +458,13 @@ body {
         background-repeat: no-repeat;
     }
 
+    .bg-integration {
+        background-image: url("../assets/integration.gif");
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+    }
+
     .stack-timeline {
         position: relative;
         /*box-shadow: 10px 10px 5px honeydew inset;*/
