@@ -39,7 +39,7 @@ export function TestimonialsSection() {
         visible: {opacity: 1, y: 0, transition: {duration: 0.5, delay: 0.2}},
     }
 
-    const duplicated = Array.from({length: 3}, () => testimonials).flat();
+    const duplicated = Array.from({length: 6}, () => testimonials).flat();
 
     return (
         <div className={"w-full"}>
@@ -75,22 +75,37 @@ export function TestimonialsSection() {
                 </div>
 
                 <div
-                    className={"mt-16 mask-ellipse mask-x-from-80% mask-x-to-transparent mask-y-from-85% mask-y-to-transparent contain-content max-w-3/4 mx-auto shadow-md justify-center items-center"}>
-                    <motion.div
-                        className={"grid grid-flow-col-dense justify-center gap-8 contain-content w-full overflow-x-hidden"}
-                        transition={{duration: 20}}
-                    >
-                        {duplicated.map((testimonial, index) => (
-                            <TestimonialCard
-                                key={index}
-                                quote={testimonial.quote}
-                                author={testimonial.author}
-                                title={testimonial.title}
-                                companyLogo={testimonial.companyLogo}
-                                index={index}
-                            />
-                        ))}
-                    </motion.div>
+                    className={"mt-16 container mask-ellipse mask-x-from-80% mask-x-to-transparent mask-y-from-85% mask-y-to-transparent mx-auto shadow-md justify-center items-center"}>
+                    <div className={"contain-content px-6 w-max overflow-x-hidden container"}>
+                        <motion.div
+                            className={"flex flex-nowrap justify-center items-center gap-8"}
+                            initial={{x: 0}}
+                            whileInView="visible"
+                            viewport={{once: true, amount: 0.5}}
+                            animate={{
+                                x: ['0%', '50%', '0%']
+                            }}
+                            transition={{
+                                repeat: Infinity,
+                                repeatType: 'loop',
+                                duration: 20,
+                                type: 'tween',
+                                ease: 'easeInOut',
+                                repeatDelay: 2,
+                            }}
+                        >
+                            {duplicated.map((testimonial, index) => (
+                                <TestimonialCard
+                                    key={index}
+                                    quote={testimonial.quote}
+                                    author={testimonial.author}
+                                    title={testimonial.title}
+                                    companyLogo={testimonial.companyLogo}
+                                    index={index}
+                                />
+                            ))}
+                        </motion.div>
+                    </div>
                 </div>
             </motion.div>
         </div>

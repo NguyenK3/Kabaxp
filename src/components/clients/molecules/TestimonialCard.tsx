@@ -23,22 +23,9 @@ const TestimonialCard = ({quote, author, title, companyLogo, index}: Testimonial
         <motion.div
             variants={cardVariants}
             initial={"visible"}
-            whileInView="visible"
-            viewport={{once: true, amount: 0.5}}
-            animate={{
-                x: ['-20%', '50%', '-20%']
-            }}
-            transition={{
-                repeat: Infinity,
-                repeatType: 'loop',
-                duration: 2000,
-                type: 'tween',
-                ease: 'easeInOut',
-                repeatDelay: 2,
-            }}
-            className={""}
+            className={"flex-shrink-0"}
         >
-            <Card className="bg-gray-800 border-gray-700 h-full text-white justify-between">
+            <Card className="bg-gray-800 border-gray-700 h-full text-white w-full justify-between">
                 <CardContent className="h-full flex flex-col justify-between">
                     <p className="text-gray-300 mb-4 text-base leading-relaxed w-75">{quote}</p>
                     <div className="flex items-center justify-between">
