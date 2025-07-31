@@ -4,6 +4,8 @@ import TimeLine from "@/components/clients/pages/TimeLine";
 import CtaDashboardSection from "@/components/clients/organisms/CtaDashboardSection";
 import FaqSection from "@/components/clients/organisms/FaqSection";
 import TestimonialsSection from "@/components/clients/organisms/TestimonialsSection";
+import CommunitySection from "@/components/clients/organisms/CommunitySection";
+import Footer from "@/components/clients/organisms/Footer";
 
 export default function Home() {
     return (
@@ -21,10 +23,16 @@ export default function Home() {
                     <CtaDashboardSection/>
                 </section>
                 <section>
+                    <TestimonialsSection/>
+                </section>
+                <section>
+                    <CommunitySection/>
+                </section>
+                <section>
                     <FaqSection/>
                 </section>
                 <section>
-                    <TestimonialsSection/>
+                    <Footer/>
                 </section>
             </main>
         </div>

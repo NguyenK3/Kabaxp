@@ -44,11 +44,13 @@ export function TestimonialsSection() {
     return (
         <div className={"w-full"}>
             <motion.div
+                whileInView="visible"
+                viewport={{once: true, amount: 0.5}}
                 variants={sectionVariants}
                 initial="hidden"
                 whileHover="hover"
-                animate="visible"
-                transition={{duration: 0.3}}
+                // animate="visible"
+                transition={{duration: 0.5}}
                 className="bg-gray-950 py-20 text-white"
             >
                 <div className="max-w-7xl mx-auto text-center mb-12">

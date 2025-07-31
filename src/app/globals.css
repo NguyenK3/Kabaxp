@@ -465,6 +465,13 @@ body {
         background-repeat: no-repeat;
     }
 
+    .bg-community {
+        background-image: url("../assets/bg-community.png");
+        background-size: contain;
+        background-position: center;
+        background-repeat: no-repeat;
+    }
+
     .stack-timeline {
         position: relative;
         /*box-shadow: 10px 10px 5px honeydew inset;*/

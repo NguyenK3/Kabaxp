@@ -146,7 +146,7 @@ const IntegrationsSection = () => {
     return (
         <motion.div
             initial="hidden"
-            animate="visible"
+            // animate="visible"
             whileInView="visible"
             viewport={{once: true, amount: 0.2}} // amount can be adjusted
             variants={sectionVariants}

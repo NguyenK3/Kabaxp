@@ -42,7 +42,9 @@ const FaqSection = () =>{
     return (
         <motion.section
             initial="hidden"
-            animate="visible"
+            whileInView="visible"
+            viewport={{once: true, amount: 0.5}}
+            // animate="visible"
             variants={sectionVariants}
             className="bg-gray-950 py-20 px-4 text-white"
         >

@@ -8,23 +8,25 @@ import EmailWaitlistForm from "@/components/clients/molecules/EmailWaitlistForm"
 const CtaDashboardSection = () => {
     const sectionVariants = {
         hidden: { opacity: 0, y: 50 },
-        visible: { opacity: 1, y: 0, transition: { duration: 0.8 } },
+        visible: { opacity: 1, y: 0, transition: { duration: 2 } },
     }
 
     const textVariants = {
         hidden: { opacity: 0, y: 20 },
-        visible: { opacity: 1, y: 0, transition: { duration: 0.5, delay: 0.2 } },
+        visible: { opacity: 1, y: 0, transition: { duration: 0.5 } },
     }
 
     const dashboardVariants = {
         hidden: { opacity: 0, x: 50, scale: 0.9 },
-        visible: { opacity: 1, x: 0, scale: 1, transition: { duration: 0.8, delay: 0.4 } },
+        visible: { opacity: 1, x: 0, scale: 1, transition: { duration: 0.8} },
     }
 
     return (
-        <motion.section
+        <motion.div
             initial="hidden"
-            animate="visible"
+            whileInView="visible"
+            viewport={{once: true, amount: 0.5}}
+            // animate="visible"
             variants={sectionVariants}
             className="bg-gray-950 py-20 px-4 text-white"
         >
@@ -123,7 +125,7 @@ const CtaDashboardSection = () => {
                     </div>
                 </motion.div>
             </div>
-        </motion.section>
+        </motion.div>
     )
 }
 

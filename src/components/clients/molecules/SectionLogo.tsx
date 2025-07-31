@@ -97,9 +97,9 @@ const LogoMarqueeRow = ({logos, direction = "left", speed = 5}: {
 
     const animateX = (direction: 'left' | 'right') => {
         if (direction === 'left') {
-            return { x: ['0%', '-25%', '0%'] };
+            return {x: ['0%', '-25%', '0%']};
         } else {
-            return { x: ['-50%', '0%', '-50%'] };
+            return {x: ['-50%', '0%', '-50%']};
         }
     };
 
@@ -107,7 +107,7 @@ const LogoMarqueeRow = ({logos, direction = "left", speed = 5}: {
     return (
         <div className="relative">
             <motion.div
-                initial={{ x: 0 }}
+                initial={{x: 0}}
                 className="flex flex-nowrap items-center overflow-hidden justify-center"
                 animate={animateX(direction)}
                 transition={{
@@ -137,6 +137,22 @@ const LogoMarqueeRow = ({logos, direction = "left", speed = 5}: {
 }
 
 const SectionLogo = () => {
+
+    const containerVariants = {
+        hidden: {opacity: 0},
+        show: {
+            opacity: 1,
+            transition: {
+                staggerChildren: 0.2,
+            },
+        },
+    }
+
+    const itemVariants = {
+        hidden: {opacity: 0, y: 20},
+        show: {opacity: 1, y: 0, transition: {duration: 0.6}},
+    }
+
     const allLogos = [
         {src: activecampaign.src, alt: "activecampaign"},
         {src: adsense.src, alt: "adsense"},
@@ -232,20 +248,30 @@ const SectionLogo = () => {
     return (
         <div className={"bg-logo-icon relative"}>
             <div className="absolute inset-0 bg-black/60 backdrop-filter backdrop-blur-lg"></div>
-            <div className={"py-12 text-white mx-auto container relative"}>
+            <motion.div
+                className={"py-12 text-white mx-auto container relative"}
+                initial="hidden"
+                variants={containerVariants}
+                whileInView="show"
+                viewport={{once: true, amount: 0.5}}
+            >
                 <div className="container px-4 md:px-6 text-center">
                     <div className="max-w-4xl mx-auto space-y-6">
-                        <p className="text-sm font-medium text-gray-400 tracking-wider uppercase">Job Search
-                            Platform</p>
-                        <h1 className="text-3xl font-bold tracking-tighter sm:text-4xl md:text-5xl lg:text-6xl/none">
+                        <motion.p className="text-sm font-medium text-gray-400 tracking-wider uppercase"
+                                  variants={itemVariants}>Job Search
+                            Platform
+                        </motion.p>
+                        <motion.h1
+                            className="text-3xl font-bold tracking-tighter sm:text-4xl md:text-5xl lg:text-6xl/none"
+                            variants={itemVariants}>
                             Find Your Dream Job from 600+ Companies
-                        </h1>
-                        <p className="mx-auto max-w-[700px] text-gray-300 md:text-xl">
+                        </motion.h1>
+                        <motion.p className="mx-auto max-w-[700px] text-gray-300 md:text-xl" variants={itemVariants}>
                             Explore thousands of job opportunities from leading companies worldwide. Filter by industry,
                             location, and
                             experience level to find your perfect match.
-                        </p>
-                        <div className="flex justify-center">
+                        </motion.p>
+                        <motion.div className="flex justify-center" variants={itemVariants}>
                             <Link href="#" passHref>
                                 <Button
                                     variant="bordered"
@@ -254,7 +280,7 @@ const SectionLogo = () => {
                                     Browse 600+ Companies
                                 </Button>
                             </Link>
-                        </div>
+                        </motion.div>
                     </div>
                     <div
                         className="mt-16 mask-ellipse mask-x-from-80% mask-x-to-transparent mask-y-from-85% mask-y-to-transparent overflow-hidden w-[80%] mx-auto shadow-md justify-center items-center py-10">
@@ -265,7 +291,7 @@ const SectionLogo = () => {
                         {row5.length > 0 && <LogoMarqueeRow logos={row5} direction="left" speed={10}/>}
                     </div>
                 </div>
-            </div>
+            </motion.div>
         </div>
 
     )
