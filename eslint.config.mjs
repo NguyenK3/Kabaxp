@@ -20,7 +20,7 @@ const eslintConfig = [
     "eslint:recommended",
     "plugin:@next/next/recommended",
     "plugin:@typescript-eslint/recommended",
-    "plugin:prettier/recommended",
+    "plugin:prettier/recommended"
   ),
   {
     plugins: {
@@ -43,7 +43,11 @@ const eslintConfig = [
 
     rules: {
       "@typescript-eslint/no-explicit-any": "off",
+      "@typescript-eslint/no-unused-vars": "off",
+      "@typescript-eslint/explicit-function-return-type": "off",
       "react/react-in-jsx-scope": "off",
+      "react/no-unescaped-entities": "off",
+      "jsx-a11y/alt-text": "off",
       "prettier/prettier": [
         "error",
         {

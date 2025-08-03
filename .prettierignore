@@ -4,6 +4,9 @@
 _next/
 build
 coverage
+.prettierignore
+.stylelintignore
+.eslintignore
 node_modules
 public
 

@@ -2,7 +2,7 @@
 
 /**
  * @see https://prettier.io/docs/en/configuration.html
- * @type {import("prettier").Config}
+ * @type {import("prettier").Config} & import('prettier-plugin-tailwindcss').PluginOptions}
  */
 const config = {
   trailingComma: "es5",
@@ -17,8 +17,8 @@ const config = {
   plugins: ["prettier-plugin-tailwindcss"],
   printWidth: 80,
   experimentalTernaries: false,
-  tailwindConfig: "tailwind.config.ts",
-  tailwindEntryPoint: "tailwind.config.ts",
+  // tailwindConfig: "postcss.config.mjs",
+  // tailwindEntryPoint: "postcss.config.mjs",
   quoteProps: "as-needed",
   proseWrap: "always",
   htmlWhitespaceSensitivity: "css",
@@ -28,6 +28,8 @@ const config = {
   insertPragma: false,
   vueIndentScriptAndStyle: false,
   singleAttributePerLine: true,
+  tailwindStylesheet: "./resources/css/app.css",
+  tailwindFunctions: ["clsx"],
 };
 
 export default config;
