@@ -15,7 +15,7 @@ const ImpactStatItem = ({
   icon,
 }: ImpactStatItemProps) => {
   return (
-    <div className="w-full rounded-lg border-2 border-amber-50 bg-white hover:bg-gray-50 p-6 text-center shadow-md">
+    <div className="w-full rounded-lg border-2 border-amber-50 bg-white p-6 text-center shadow-md hover:bg-gray-50">
       <div className={"mx-auto w-fit"}>
         <Image
           src={icon || "/placeholder.svg"}
