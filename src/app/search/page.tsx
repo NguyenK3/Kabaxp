@@ -1,4 +1,4 @@
-import Header_Search from "@/components/clients/organisms/search/HeaderSearch";
+import Header_Search from "@/components/shared/HeaderSearch";
 import HeroSectionSearch from "@/components/clients/organisms/search/HeroSection.Search";
 import JobListingsSection from "@/components/clients/organisms/search/JobListingsSection";
 import FeaturedCompaniesSection from "@/components/clients/organisms/search/FeaturedCompaniesSection";
@@ -10,7 +10,7 @@ import AppShowcaseSection from "@/components/clients/organisms/search/AppShowcas
 import ImpactNumbersSection from "@/components/clients/organisms/search/ImpactNumbersSection";
 import EcosystemShowcaseSection from "@/components/clients/organisms/search/EcosystemShowcaseSection";
 import MediaMentionsSection from "@/components/clients/organisms/search/MediaMentionsSection";
-import FooterSearch from "@/components/clients/organisms/search/FooterSearch";
+import FooterSearch from "@/components/shared/FooterSearch";
 
 const SearchPage = () => {
   return (

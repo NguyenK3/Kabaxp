@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { Gauge, Users, User, Briefcase, Link2 } from "lucide-react";
 import EmailWaitlistForm from "@/components/clients/molecules/home/EmailWaitlistForm";
 

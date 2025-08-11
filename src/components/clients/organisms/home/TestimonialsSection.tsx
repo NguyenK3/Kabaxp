@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import TestimonialBadge from "@/components/clients/atoms/home/TestimonialBadge";
 import TestimonialCard from "@/components/clients/molecules/home/TestimonialCard";
 

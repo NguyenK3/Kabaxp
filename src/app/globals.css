@@ -343,13 +343,13 @@ body {
 
     @keyframes moveGrad {
         0% {
-            background-position: 0% 50%;
+            background-position: 0 50%;
         }
         50% {
             background-position: 100% 50%;
         }
         100% {
-            background-position: 0% 50%;
+            background-position: 0 50%;
         }
     }
 
@@ -468,6 +468,13 @@ body {
     .bg-community {
         background-image: url("../assets/bg-community.png");
         background-size: contain;
+        background-position: center;
+        background-repeat: no-repeat;
+    }
+
+    .bg-company {
+        background-image: url("../assets/company/cstore.jpg");
+        background-size: cover;
         background-position: center;
         background-repeat: no-repeat;
     }
