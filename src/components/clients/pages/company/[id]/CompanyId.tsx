@@ -1,13 +1,8 @@
 import { Image, Tab, Tabs } from "@heroui/react";
 import { ButtonCompany } from "@/components/clients/atoms/company/ButtonCompany";
-import { Calendar, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import CStore from "@/assets/company/logo-company.png";
-import CStore_1 from "@/assets/company/cstore_1.jpg";
-import { CompanyIcons } from "@/components/clients/molecules/company/CompanyIcons";
-import { ApplyCompany } from "@/components/clients/molecules/company/ApplyCompany";
 import { useState } from "react";
-import { motion, AnimatePresence } from "motion/react";
-import { ContactInfoCompany } from "@/components/clients/molecules/company/ContactInfoCompany";
 import { HomeCompany } from "@/components/clients/organisms/company/HomeCompany";
 import { AboutCompany } from "@/components/clients/molecules/company/AboutCompany";
 
@@ -20,11 +15,11 @@ export const CompanyId = ({ nameCompany }: HomeCompanyProps) => {
   const company = {
     id: "1",
     name: "C-Store Việt Nam",
-    yearFounded: 2020,
     summaryCompany:
       "C-Store là đơn vị phân phối và nhập khẩu mỹ phẩm uy tín hàng đầu tại Hàn Quốc. Đã và đang có mặt tại nhiều quốc gia trên thế giới. Với slogan “Trendy & Elegant” mang ý nghĩa làm đẹp chính là một cuộc hành trình không ngừng thay đổi theo thời gian. C-Store sẽ đồng hành cùng bạn trên mỗi chặng hành trình nuôi dưỡng sắc đẹp, để mỗi một thay đổi đều sẽ trở lên thật hoàn hảo.\n" +
       "Sứ mệnh: C-Store cung cấp và nhập khẩu các sản phẩm mỹ phẩm chính hãng Hàn Quốc 100%. Mang đến niềm vui và nâng tầm giá trị cuộc sống cho khách hàng cũng như toàn thể nhân viên làm việc tại C-Store.",
-    scaleCompany: "50 - 100",
+    typeCompany: "Thương mại",
+    sizeCompany: "50 - 100",
     industryCompany: "Thương mại điện tử",
     location: {
       address:
@@ -33,9 +28,8 @@ export const CompanyId = ({ nameCompany }: HomeCompanyProps) => {
       country: "Việt Nam",
       coordinates: { lat: 10.83307939228499, lng: 106.6899781147186 },
     },
-    email: "hr@c-store.vn",
-    phone: "0904878527",
-    linkWebsite: "https://c-store.vn",
+    emailCompany: "hr@c-store.vn",
+    link: "https://c-store.vn",
   };
 
   const [selected, setSelected] = useState(nameTabs[0]);
@@ -74,10 +68,10 @@ export const CompanyId = ({ nameCompany }: HomeCompanyProps) => {
         fullWidth={true}
         onSelectionChange={() => setSelected(selected)}
         classNames={{
-          cursor: "bg-red-500 h-0.5", // màu và chiều cao underline
+          cursor: "bg-primary h-0.5", // màu và chiều cao underline
           tabList: "py-3 shadow-sm w-[75%] mx-auto", // đường kẻ phía dưới list tab
-          tab: "text-pink-500 max-w-fit w-max hover:text-red-300 text-xl font-semibold",
-          tabContent: "group-data-[selected=true]:text-red-500",
+          tab: "text-primary max-w-fit w-max hover:text-primary/80 text-xl font-semibold",
+          tabContent: "group-data-[selected=true]:text-primary",
         }}
       >
         {nameTabs.map((tab) => (
@@ -85,7 +79,7 @@ export const CompanyId = ({ nameCompany }: HomeCompanyProps) => {
             key={tab}
             title={tab}
           >
-            <div className={"bg-white"}>
+            <div className={"bg-background"}>
               {tab === nameTabs[0] && <HomeCompany company={company} />}
               {tab === nameTabs[1] && <AboutCompany />}
             </div>

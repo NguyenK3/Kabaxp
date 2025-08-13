@@ -1,6 +1,6 @@
 import { Button } from "@heroui/react";
-import { LucideIcon, LucideProps } from "lucide-react";
-import React, { ReactElement, ReactNode } from "react";
+import { LucideIcon } from "lucide-react";
+import React from "react";
 
 interface ButtonCompanyProps {
   nameButton: string;
@@ -14,21 +14,13 @@ export const ButtonCompany = ({
   iconLater: IconLater,
 }: ButtonCompanyProps) => {
   return (
-    <Button
-      className={
-        "text-shadow-md hover: flex items-center gap-1 rounded-2xl bg-red-500 py-4 font-semibold text-white hover:bg-red-300 hover:text-gray-50 hover:underline"
-      }
-    >
+    <Button className="bg-primary text-primary-foreground hover:bg-primary/80 flex items-center gap-1 rounded-2xl px-4 py-2 font-semibold hover:underline">
       {IconPrevious && (
-        <IconPrevious
-          className={"inline-block h-5 w-5 align-middle text-white"}
-        />
+        <IconPrevious className="text-primary-foreground inline-block h-5 w-5 align-middle" />
       )}
       {nameButton}
       {IconLater && (
-        <IconLater
-          className={"inline-block h-5 w-5 pt-1 align-middle text-white"}
-        />
+        <IconLater className="text-primary-foreground inline-block h-5 w-5 pt-1 align-middle" />
       )}
     </Button>
   );

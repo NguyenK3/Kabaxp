@@ -22,11 +22,13 @@ export const SectionHeading = ({
         align === "right" && "text-right"
       )}
     >
-      <h2 className="mb-4 text-3xl font-bold text-gray-900 md:text-4xl">
+      <h2 className="text-foreground mb-4 text-3xl font-bold md:text-4xl">
         {title}
       </h2>
       {subtitle && (
-        <p className="mx-auto max-w-2xl text-lg text-gray-600">{subtitle}</p>
+        <p className="text-muted-foreground mx-auto max-w-2xl text-lg">
+          {subtitle}
+        </p>
       )}
     </div>
   );

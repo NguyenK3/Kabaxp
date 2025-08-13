@@ -1,30 +1,30 @@
-import { Building2, Calendar, Users } from "lucide-react";
+import { Building2, Users, Briefcase } from "lucide-react";
 
 interface IconsCompanyProps {
-  yearFounded: number;
-  scaleCompany: string;
+  typeCompany: string;
+  sizeCompany: string;
   industryCompany: string;
 }
 
 export const CompanyIcons = ({
-  yearFounded,
-  scaleCompany,
+  typeCompany,
+  sizeCompany,
   industryCompany,
 }: IconsCompanyProps) => {
   const companyInfo = [
     {
-      label: "Năm thành lập",
-      value: yearFounded,
-      icon: Calendar,
-    },
-    {
       label: "Quy mô công ty",
-      value: scaleCompany,
+      value: sizeCompany,
       icon: Users,
     },
     {
       label: "Ngành nghề kinh doanh",
       value: industryCompany,
+      icon: Briefcase,
+    },
+    {
+      label: "Loại hình công ty",
+      value: typeCompany,
       icon: Building2,
     },
   ];
@@ -33,15 +33,15 @@ export const CompanyIcons = ({
       {companyInfo.map((info, index) => (
         <div
           key={index}
-          className={"flex w-fit items-center gap-4 rounded-md p-2"}
+          className="flex w-fit items-center gap-4 rounded-md p-2"
         >
           <info.icon
             size={80}
-            className={"bg-[#E9F4EF] p-3 text-pink-500"}
+            className="bg-secondary text-primary p-3"
           />
           <div>
-            <h6 className={"text-lg font-semibold"}>{info.label}</h6>
-            <p className={"text-xl font-semibold text-red-400"}>{info.value}</p>
+            <h6 className="text-lg font-semibold">{info.label}</h6>
+            <p className="text-primary text-xl font-semibold">{info.value}</p>
           </div>
         </div>
       ))}
