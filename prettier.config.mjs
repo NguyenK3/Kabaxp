@@ -2,7 +2,7 @@
 
 /**
  * @see https://prettier.io/docs/en/configuration.html
- * @type {import("prettier").Config} & import('prettier-plugin-tailwindcss').PluginOptions}
+ * @types {import("prettier").Config} & import('prettier-plugin-tailwindcss').PluginOptions}
  */
 const config = {
   trailingComma: "es5",

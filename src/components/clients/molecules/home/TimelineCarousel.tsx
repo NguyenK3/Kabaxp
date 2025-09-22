@@ -94,7 +94,7 @@ const TimelineCarousel = ({
     //   x: dir < 0 ? 300 : -300,
     //   opacity: 0,
     //   transition: {
-    //     type: "spring" as const,
+    //     types: "spring" as const,
     //     stiffness: 300,
     //     damping: 30,
     //   },

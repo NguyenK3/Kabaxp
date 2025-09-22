@@ -7,7 +7,7 @@ const Header_Client = () => {
   const navNames = [
     "Home",
     "Companies",
-    "CV Template",
+    "CV template",
     "Jobs",
     "Blog",
     "About",

@@ -1,0 +1,367 @@
+Table Users {
+  id int [pk, increment]
+  firstName varchar
+  lastName varchar
+  displayName varchar
+  email varchar [unique]
+  phoneNumber varchar
+  imagePersonal jsonb      // JSON array thay mảng
+  descriptionPersonal text
+  summaryPersonal varchar(50)
+  addedDate timestamp
+  updatedDate timestamp
+  deletedDate timestamp
+}
+
+Table Companies {
+  id int [pk, increment]
+  name varchar
+  emailCompany varchar
+  typeCompany varchar
+  industryCompany varchar
+  sizeCompany int
+  location jsonb           // giữ JSON
+  overviewCompany text
+  imageCompany jsonb
+  descriptionCompany text
+  summaryCompany varchar(50)
+  link varchar(200)
+  addedDate timestamp
+  updatedDate timestamp
+  deletedDate timestamp
+}
+
+Table CompanyReviews {
+  id int [pk, increment]
+  companyId int [ref: > Companies.id]
+  reviewerId int [ref: > Users.id]          // có thể là current hoặc former employee
+  rating smallint                           // 1–5 stars
+  title varchar
+  content text
+  createdAt timestamp
+  status varchar                            // pending, approved, rejected
+}
+
+Table EmployeeCompany {
+  userId int [ref: > Users.id]
+  companyId int [ref: > Companies.id]
+  roleInCompany varchar    // ví dụ: 'hr','recruiter','manager'
+  indexes { (userId, companyId) [pk] }
+}
+
+Table Jobs {
+  id int [pk, increment]
+  nameJob varchar
+  typeJob varchar
+  schedule jsonb          // day/time hoặc working hours
+  skills jsonb            // lưu kỹ năng dạng JSON array
+  domain varchar
+  major varchar
+  summaryJob varchar(50)
+  descriptionJob text
+  startedDate timestamp
+  expiredDate timestamp
+  addedDate timestamp
+  updatedDate timestamp
+  deletedDate timestamp
+}
+
+Table JobPosts {
+  id int [pk, increment]
+  jobDescriptionId int [ref: > JobDescriptions.id]
+  companyId int [ref: > Companies.id]
+  recruiterId int [ref: > Users.id]
+  hiringManagerId int [ref: > Users.id]
+  postedDate timestamp
+  validUntil timestamp
+  status varchar
+}
+
+Table JobDescriptions {
+  id int [pk, increment]
+  jobsId     int [ref: > Jobs.id]    // link đến template
+  createdBy int [ref: > Users.id]
+  content text
+  createdAt timestamp
+}
+
+Table JDReviews {
+  jobDescriptionId int [ref: > JobDescriptions.id]
+  reviewerId int [ref: > Users.id]
+  reviewType varchar   // 'diversity','legal','branding'
+  status varchar       // 'pending','approved','rejected'
+  comments text
+  reviewedAt timestamp
+  indexes { (jobDescriptionId, reviewerId) [pk] }
+}
+
+Table ResumePersonal {
+  id int [pk, increment]
+  jobPostId int [ref: > JobPosts.id]
+  userId int [ref: > Users.id]
+  linkCV varchar
+  addedDate timestamp
+  deletedDate timestamp
+}
+
+Table Roles {
+  id int [pk, increment]
+  name varchar(50) [unique]
+}
+
+Table RoleHierarchy {
+  parentRoleId int [ref: > Roles.id]
+  childRoleId int [ref: > Roles.id]
+  indexes { (parentRoleId, childRoleId) [pk] }
+}
+
+Table UserRoles {
+  userId int [ref: > Users.id]
+  roleId int [ref: > Roles.id]
+  context jsonb      // ví dụ bối cảnh: companyId, department, project
+  indexes { (userId, roleId) [pk] }
+}
+
+Table Permissions {
+  id int [pk, increment]
+  name varchar(100) [unique]
+  description text
+}
+
+Table RolePermissions {
+  roleId int [ref: > Roles.id]
+  permissionId int [ref: > Permissions.id]
+  objectType varchar    // cho granular permission (table name)
+  objectId int          // áp dụng cho object cụ thể
+  accessLevel varchar   // 'read','write','delete'
+  indexes { (roleId, permissionId, objectType, objectId) [pk] }
+}
+
+Table AccessPolicies {
+  id int [pk, increment]
+  subjectType varchar   // 'user','role'
+  subjectId int
+  objectType varchar
+  objectId int
+  action varchar        // 'view','edit','delete',…
+  condition jsonb       // rule condition attribute-based
+}
+
+Table AuditLog {
+  id int [pk, increment]
+  entity varchar
+  entityId int
+  userId int [ref: > Users.id]
+  action varchar        // 'create_job','assign_role',…
+  timestamp timestamp
+  details jsonb         // lưu dữ liệu trước/sau
+}
+
+Table InterviewSchedules {
+  id int [pk, increment]
+  jobPostId int [ref: > JobPosts.id]
+  candidateId int [ref: > Users.id]
+  scheduledAt timestamp
+  interviewType varchar
+  durationMinutes int
+  status varchar
+  meetingLink varchar
+  calendarEventId varchar
+  createdAt timestamp
+  updatedAt timestamp
+}
+
+Table InterviewPanel {
+  scheduleId int [ref: > InterviewSchedules.id]
+  interviewerId int [ref: > Users.id]
+  role varchar   // e.g. 'panelLead', 'technical'
+  indexes { (scheduleId, interviewerId) [pk] }
+}
+
+Table InterviewerAvailability {
+  userId int [ref: > Users.id]
+  availableFrom timestamp
+  availableTo timestamp
+  timezone varchar
+  indexes { (userId, availableFrom) }
+}
+
+Table InterviewFeedback {
+  scheduleId int [ref: > InterviewSchedules.id]
+  reviewerId int [ref: > Users.id]
+  score int
+  comments text
+  transcript text       // hoặc file link JSON
+  summary jsonb
+  createdAt timestamp
+  indexes { (scheduleId, reviewerId) [pk] }
+}
+
+Table AICounts {
+  userId int [ref: > Users.id]
+  usageType varchar    // 'mockInterview','cvBuilder'
+  usageDate timestamp
+  details jsonb        // lưu input jobId, role, templateId, feedback summary
+}
+
+Table CVTemplates {
+  id int [pk, increment]
+  name varchar
+  templateFile text    // hoặc JSON định dạng layout
+  createdBy int [ref: > Users.id]
+  createdAt timestamp
+  deletedAt timestamp
+}
+
+Table GeneratedCVs {
+  id int [pk, increment]
+  templateId int [ref: > CVTemplates.id]
+  generatedBy int [ref: > Users.id]
+  jobDescriptionId int [ref: > JobDescriptions.id]
+  content jsonb
+  createdAt timestamp
+}
+
+Table ResumeParsing {
+  id int [pk, increment]
+  userId int [ref: > Users.id]
+  parsedData jsonb  // kỹ năng, experience, education
+  parsedAt timestamp
+}
+
+Table JobRecommendations {
+  id int [pk, increment]
+  userId int [ref: > Users.id]
+  jobPostId int [ref: > JobPosts.id]  // hoặc null nếu recommend generated suggestion
+  score numeric
+  explanation text
+  createdAt timestamp
+}
+
+Table GeneratedRecommendations {
+  id int [pk, increment]
+  recommendationId int [ref: > JobRecommendations.id]
+  content text       // nếu là job description/gợi ý do AI tạo
+  createdBy int [ref: > Users.id]  // hệ thống hoặc admin
+  createdAt timestamp
+}
+
+Table RecommendationFeedback {
+  recommendationId int [ref: > JobRecommendations.id]
+  userFeedback varchar(20)  // like/dislike/ignored/applied
+  feedbackAt timestamp
+  indexes { (recommendationId, userFeedback) }
+}
+
+Table CandidateStage {
+  userId int [ref: > Users.id]
+  jobPostId int [ref: > JobPosts.id]
+  stage varchar
+  enteredAt timestamp
+  exitedAt timestamp
+  updatedAt timestamp
+  sequence int     // thứ tự chronologic để track nếu stage lặp lại
+  indexes { (userId, jobPostId, stage, sequence) [pk] }
+}
+
+Table CandidateSources {
+  id int [pk, increment]
+  userId int [ref: > Users.id]
+  jobPostId int [ref: > JobPosts.id]
+  sourceType varchar   // e.g. referral, jobBoard, agency
+  addedAt timestamp
+}
+
+Table ApprovalStages {
+  id int [pk, increment]
+  candidateId int [ref: > Users.id]
+  jobPostId int [ref: > JobPosts.id]
+  approvalType varchar  // e.g. 'offer', 'salary', 'backgroundCheck'
+  approvedBy int [ref: > Users.id]
+  status varchar        // pending, approved, rejected
+  decidedAt timestamp
+}
+
+Table EEOData {
+  userId int [ref: > Users.id]
+  jobPostId int [ref: > JobPosts.id]
+  gender varchar
+  raceEthnicity varchar
+  veteranStatus varchar
+  disabilityStatus varchar
+  collectedAt timestamp
+}
+
+Table BackgroundChecks {
+  id int [pk, increment]
+  userId int [ref: > Users.id]
+  jobPostId int [ref: > JobPosts.id]
+  status varchar     // pending, clear, flagged
+  reportLink varchar
+  completedAt timestamp
+}
+
+Table JobOffers {
+  id int [pk, increment]
+  userId int [ref: > Users.id]
+  jobPostId int [ref: > JobPosts.id]
+  offeredAt timestamp
+  status varchar     // offered, accepted, rejected, withdrawn
+  acceptedAt timestamp
+}
+
+Table AssessmentTests {
+  id int [pk, increment]
+  name varchar
+  description text
+  createdBy int [ref: > Users.id]
+  createdAt timestamp
+}
+
+Table CandidateTestResults {
+  testId int [ref: > AssessmentTests.id]
+  candidateId int [ref: > Users.id]
+  jobPostId int [ref: > JobPosts.id]
+  score numeric
+  resultData jsonb
+  completedAt timestamp
+  indexes { (testId, candidateId, jobPostId) [pk] }
+}
+
+Table ProctorLogs {
+  scheduleId int [ref: > InterviewSchedules.id]
+  eventType varchar    // e.g. tab-switch, second-person, low-id-score
+  eventTime timestamp
+  details jsonb
+  indexes { (scheduleId, eventTime) }
+}
+
+Table SchedulerNotifications {
+  scheduleId int [ref: > InterviewSchedules.id]
+  sendAt timestamp
+  channel varchar       // e.g. email, sms, push
+  status varchar        // pending, sent, failed
+  details jsonb         // payload or failure info
+  createdAt timestamp
+  indexes { (scheduleId, sendAt) }
+}
+
+Table EmployeeReferrals {
+  id int [pk, increment]
+  referrerId int [ref: > Users.id]          // người giới thiệu
+  candidateId int [ref: > Users.id]         // ứng viên được giới thiệu
+  jobPostId int [ref: > JobPosts.id]        // vị trí được giới thiệu
+  referralLink varchar                     // mã hoặc link referral
+  createdAt timestamp
+  status varchar                            // pending, hired, rejected
+  rewardPaid boolean [default: false]
+}
+
+Table LearningResources {
+  id int [pk, increment]
+  title varchar
+  url varchar
+  type varchar                              // video, article, course, etc.
+  createdBy int [ref: > Users.id]
+  createdAt timestamp
+}
