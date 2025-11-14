@@ -153,7 +153,7 @@
 // //       <div className="rounded-2xl border border-sky-100 bg-white/70 p-3">
 // //         <div className="mb-2 flex items-center gap-2">
 // //           <SlidersHorizontal className="h-4 w-4 text-sky-600" />
-// //           <div className="font-medium">Bộ lọc đã chọn</div>
+// //           <div className="fonts-medium">Bộ lọc đã chọn</div>
 // //         </div>
 // //         {chips.length === 0 ? (
 // //           <div className="text-foreground/60 text-sm">
@@ -531,7 +531,7 @@
 //       <div className="rounded-2xl border border-sky-100 bg-white/70 p-3">
 //         <div className="mb-2 flex items-center gap-2">
 //           <SlidersHorizontal className="h-4 w-4 text-sky-600" />
-//           <div className="font-medium">Bộ lọc đã chọn</div>
+//           <div className="fonts-medium">Bộ lọc đã chọn</div>
 //         </div>
 //         {chips.length === 0 ? (
 //           <div className="text-foreground/60 text-sm">

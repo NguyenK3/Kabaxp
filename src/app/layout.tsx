@@ -3,14 +3,15 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import React from "react";
 import { AuthProvider } from "@/components/clients/home/lib/auth-store";
+import ToasterMount from "@/components/ToasterMount";
 
 const geistSans = Geist({
-  variable: "--font-geist-sans",
+  variable: "--fonts-geist-sans",
   subsets: ["latin"],
 });
 
 const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+  variable: "--fonts-geist-mono",
   subsets: ["latin"],
 });
 
@@ -30,6 +31,7 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         <AuthProvider>{children}</AuthProvider>
+        <ToasterMount />
       </body>
     </html>
   );

@@ -1,14 +1,6 @@
 import React from "react";
 import { motion } from "motion/react";
-import {
-  Avatar,
-  Badge,
-  Button,
-  Card,
-  CardBody,
-  Chip,
-  Tooltip,
-} from "@heroui/react";
+import { Badge, Button, Card, CardBody, Chip, Tooltip } from "@heroui/react";
 import {
   Building2,
   Clock,
@@ -18,6 +10,8 @@ import {
   Star,
   Users,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Avatar, AvatarImage } from "@/components/ui/avatar";
 
 function JobCard({
   job,
@@ -29,6 +23,25 @@ function JobCard({
   variant: "list" | "grid";
 }) {
   const [saved, setSaved] = React.useState(false);
+
+  // lấy đúng id
+  // 🔑 Lấy đúng Job.id cho trang chi tiết
+  const jobId = job.id;
+  const router = useRouter();
+
+  const goDetail = React.useCallback(() => {
+    console.log("Go to job detail", jobId);
+    if (jobId) router.push(`/jobs/details/${jobId}`);
+  }, [jobId, router]);
+
+  const goApply = React.useCallback(
+    (e: React.MouseEvent) => {
+      console.log("Apply to job", jobId);
+      e.stopPropagation(); // không kích hoạt click của toàn card
+      if (jobId) router.push(`/jobs/details/${jobId}?&apply=1`);
+    },
+    [jobId, router]
+  );
 
   const WrapperClasses =
     "relative rounded-2xl p-[1px] bg-gradient-to-r from-sky-200/60 via-cyan-200/60 to-indigo-200/60 transition-transform duration-200 group hover:scale-[1.003] hover:shadow-[0_12px_40px_rgba(2,132,199,.18)]";
@@ -54,10 +67,12 @@ function JobCard({
               {/* Brand + badges */}
               <div className="flex items-start gap-3">
                 <div className="relative">
-                  <Avatar
-                    name={job.companyShort}
-                    className="h-12 w-12 rounded-2xl text-base"
-                  />
+                  <Avatar className="h-12 w-12 rounded-2xl object-cover text-base">
+                    <AvatarImage
+                      src={job.logo ?? undefined} // ⟵ NEW: logo công ty
+                      alt={job.companyShort} // fallback initials
+                    />
+                  </Avatar>
                   {job.top && (
                     <div className="absolute -right-1 -top-1 rounded-full bg-gradient-to-br from-yellow-400 to-orange-500 p-1 shadow">
                       <Star className="h-3.5 w-3.5 text-white" />
@@ -83,9 +98,26 @@ function JobCard({
               </div>
 
               {/* Main content */}
-              <div className="min-w-0 flex-1">
+              <div
+                className="min-w-0 flex-1 cursor-pointer"
+                role="button"
+                tabIndex={0}
+                onClick={goDetail}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    goDetail();
+                  }
+                }}
+              >
                 <div className="flex flex-wrap items-start gap-2">
-                  <h3 className="line-clamp-2 font-semibold leading-snug tracking-tight">
+                  <h3
+                    className="line-clamp-2 font-semibold leading-snug tracking-tight"
+                    onClick={(e: React.MouseEvent) => {
+                      e.stopPropagation();
+                      goDetail();
+                    }}
+                  >
                     {job.title}
                   </h3>
                 </div>
@@ -131,7 +163,10 @@ function JobCard({
                 {/* Meta */}
                 <div className="text-foreground/70 mt-3 grid grid-cols-2 gap-2 text-xs sm:flex sm:flex-wrap sm:items-center">
                   <span className="flex items-center gap-1">
-                    <MapPin className="h-3.5 w-3.5" /> {job.location}
+                    <MapPin className="h-3.5 w-3.5" />
+                    {Array.isArray(job.locations) && job.locations.length
+                      ? job.locations.slice(0, 2).join(" • ")
+                      : job.location}
                   </span>
                   <span className="flex items-center gap-1">
                     <Clock className="h-3.5 w-3.5" /> {job.exp}
@@ -171,6 +206,7 @@ function JobCard({
                 <Button
                   color="primary"
                   className="bg-gradient-to-r from-sky-500 to-indigo-500 text-white shadow-sm transition-transform group-hover:translate-y-[-1px]"
+                  onClick={goApply}
                 >
                   Ứng tuyển
                 </Button>

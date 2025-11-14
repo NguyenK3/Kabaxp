@@ -369,12 +369,12 @@
 //                         </div>
 //                       ) : (
 //                         <div className="bg-muted/30 rounded-lg border p-4 text-sm">
-//                           <div className="mb-1 font-medium">
+//                           <div className="mb-1 fonts-medium">
 //                             Đã gửi liên kết đăng nhập
 //                           </div>
 //                           <div className="text-muted-foreground">
 //                             Vui lòng kiểm tra hộp thư của bạn
-//                             <span className="font-semibold"> {sentTo}</span>.
+//                             <span className="fonts-semibold"> {sentTo}</span>.
 //                             <br className="hidden sm:block" />
 //                             Liên kết sẽ mở trang <b>xác minh email</b>; sau khi
 //                             xác minh xong bạn sẽ được chuyển tới <b>bước OTP</b>
@@ -387,7 +387,7 @@
 //                                 `/auth/verify-email?mode=magic${email ? `&email=${encodeURIComponent(email)}` : ""}`,
 //                                 next
 //                               )} // ✅ giữ UI cũ, chỉ bổ sung email vào link
-//                               className="hover:bg-accent inline-flex items-center rounded-md border px-3 py-2 text-sm font-semibold"
+//                               className="hover:bg-accent inline-flex items-center rounded-md border px-3 py-2 text-sm fonts-semibold"
 //                             >
 //                               Tôi đã nhận email → Tiếp tục
 //                             </a>

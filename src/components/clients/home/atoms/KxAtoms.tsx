@@ -149,8 +149,8 @@ function KxSectionTitle({
     <div
       className={
         accent
-          ? "text-[13px] font-semibold uppercase tracking-wide text-green-600"
-          : "text-[11px] font-semibold uppercase tracking-wide text-slate-400"
+          ? "fonts-semibold text-[13px] uppercase tracking-wide text-green-600"
+          : "fonts-semibold text-[11px] uppercase tracking-wide text-slate-400"
       }
     >
       {children}

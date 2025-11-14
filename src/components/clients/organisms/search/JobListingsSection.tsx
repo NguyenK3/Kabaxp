@@ -150,8 +150,8 @@ const JobListingsSection = () => {
               size="sm"
               className={
                 city === "Ho Chi Minh City"
-                  ? "text-primary rounded-full bg-orange-200 font-bold hover:bg-gray-50"
-                  : "border-text-muted text-text-muted rounded-full font-bold hover:bg-green-50"
+                  ? "text-primary fonts-bold rounded-full bg-orange-200 hover:bg-gray-50"
+                  : "border-text-muted text-text-muted fonts-bold rounded-full hover:bg-green-50"
               }
             >
               {city}

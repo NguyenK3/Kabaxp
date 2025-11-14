@@ -256,7 +256,7 @@ function ProChip() {
       }
       classNames={{
         base: "inline-flex items-center gap-1 bg-neutral-50 px-2.5 py-1 ring-1 ring-neutral-200 shadow-sm",
-        content: "text-[12px] font-semibold leading-none text-neutral-700",
+        content: "text-[12px] fonts-semibold leading-none text-neutral-700",
       }}
     >
       Pro
@@ -783,7 +783,7 @@ export default function CompanyShowcasePage() {
                         tabList: "gap-2",
                         tab: "px-4",
                         cursor: "bg-green-300",
-                        tabContent: "font-semibold text-center",
+                        tabContent: "fonts-semibold text-center",
                       }}
                     >
                       {CATEGORIES.map((c) => (

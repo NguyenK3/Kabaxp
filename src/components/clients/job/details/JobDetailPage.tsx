@@ -1,82 +1,4 @@
-// // app/jobs/[slug]/page.tsx (ví dụ)
-// "use client";
-//
-// import { useState } from "react";
-// import JobDetailPageIntro, {
-//   JobIntro,
-// } from "@/components/clients/job/details/JobDetailPageIntro";
-// import JobDetailPageMain, {
-//   GalleryItem,
-//   JobMain,
-// } from "@/components/clients/job/details/JobDetailPageMain";
-//
-// export default function JobDetailPage() {
-//   const [saved, setSaved] = useState(false);
-//
-//   const jobIntro: JobIntro = {
-//     title: "Nam Quản Lý Giám Sát Hệ Thống BBQ Panda Grill Zone",
-//     location: "Hồ Chí Minh",
-//     experience: "1 năm",
-//     deadline: "22/09/2025",
-//   };
-//
-//   const jobMain: JobMain = {
-//     ...jobIntro,
-//     salary: "Từ 18 triệu",
-//     type: "Toàn thời gian",
-//     posted: "3 ngày trước",
-//     tags: ["Quản lý nhà hàng", "BBQ", "Giám sát", "Vận hành", "F&B"],
-//     company: {
-//       name: "CÔNG TY TNHH QUÁN NƯỚNG PANDA",
-//       size: "25-99 nhân viên",
-//       industry: "Nhà hàng / Khách sạn",
-//       address: "320/22/1 Nguyễn Văn Linh, Bình Chánh, HCM",
-//       phone: "(028) 1234 5678",
-//       email: "hr@panda.vn",
-//       website: "#",
-//     },
-//   };
-//
-//   const gallery: GalleryItem[] = [
-//     {
-//       id: 1,
-//       src: "https://images.unsplash.com/photo-1559339352-11d035aa65de?q=80&w=1400&auto=format&fit=crop",
-//       alt: "Không gian sân vườn",
-//     },
-//     {
-//       id: 2,
-//       src: "https://images.unsplash.com/photo-1544145945-f90425340c7e?q=80&w=1400&auto=format&fit=crop",
-//       alt: "Nội thất nhà hàng",
-//     },
-//     {
-//       id: 3,
-//       src: "https://images.unsplash.com/photo-1504674900247-0877df9cc836?q=80&w=1400&auto=format&fit=crop",
-//       alt: "BBQ & bar",
-//     },
-//   ];
-//
-//   return (
-//     <main className="mx-auto w-full max-w-7xl px-4 py-6 md:px-6 lg:px-8">
-//       <JobDetailPageIntro
-//         job={jobIntro}
-//         saved={saved}
-//         onToggleSave={() => setSaved((s) => !s)}
-//         onApply={() => console.log("apply")}
-//       />
-//
-//       <JobDetailPageMain
-//         job={jobMain}
-//         gallery={gallery}
-//         saved={saved}
-//         onToggleSave={() => setSaved((s) => !s)}
-//         onApply={() => console.log("apply")}
-//         showSidebar
-//       />
-//     </main>
-//   );
-// }
-
-// app/jobs/[slug]/page.tsx
+// app/jobs/[slug]/SubscriptionDashboardPage.tsx
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
@@ -92,6 +14,23 @@ import { getJson } from "@/components/clients/lib/jobsApi";
 import { useParams, useSearchParams } from "next/navigation";
 
 /** ===== Types khớp payload backend ===== */
+type CompanyDTO = {
+  id: number;
+  name: string;
+  logoCompany?: string | null;
+  bannerCompany?: string | null;
+  emailCompany?: string | null;
+  typeCompany?: string | null;
+  industryCompany?: string | null;
+  sizeCompany?: number | null;
+  location?: string[] | null;
+  foundedYear?: number | null;
+  overviewCompany?: string | null;
+  imageCompany?: string[] | null;
+  descriptionCompany?: string | null;
+  summaryCompany?: string | null;
+  link?: string | null;
+};
 type BackendJobResponse = {
   job: {
     id: number;
@@ -119,6 +58,7 @@ type BackendJobResponse = {
     createdAt: string;
     author?: { id: number; displayName: string; email: string };
   }>;
+  company?: CompanyDTO;
   posts?: Array<{
     id: number;
     jobDescriptionId: number;
@@ -130,6 +70,7 @@ type BackendJobResponse = {
     status: string;
     userId: number | null;
     isOpen: boolean;
+    company?: CompanyDTO;
   }>;
   benefits?: Array<{
     jobId: number;
@@ -213,11 +154,50 @@ function splitBy(s?: string, seps: RegExp = /[;•,\n]+/g): string[] {
   return (s ? s.split(seps) : []).map((t) => t.trim()).filter(Boolean);
 }
 
+function pickCompany(data: BackendJobResponse): CompanyDTO | undefined {
+  return data.company ?? data.posts?.[0]?.company ?? undefined;
+}
+
+function toIntroCompany(c: CompanyDTO) {
+  return {
+    name: c.name,
+    logo: c.logoCompany ?? undefined,
+    size: c.sizeCompany != null ? `${c.sizeCompany} nhân viên` : undefined,
+    // có thể map rating/verified khi bạn có dữ liệu
+    rating: undefined,
+    verified: true,
+  } as const;
+}
+
+function toMainCompany(c: CompanyDTO) {
+  return {
+    id: c.id,
+    name: c.name,
+    logo: c.logoCompany ?? undefined,
+    size: c.sizeCompany != null ? `${c.sizeCompany} nhân viên` : undefined,
+    industry: c.industryCompany ?? undefined,
+    address: Array.isArray(c.location) ? c.location[0] : undefined,
+    images: Array.isArray(c.imageCompany) ? c.imageCompany : undefined,
+    email: c.emailCompany ?? undefined,
+    website: c.link ?? undefined,
+    about:
+      c.overviewCompany ??
+      c.summaryCompany ??
+      c.descriptionCompany ??
+      undefined,
+    verified: true,
+  } as const;
+}
+
 function mapToIntro(data: BackendJobResponse): JobIntro {
   const post = data.posts?.[0];
+  const c = pickCompany(data);
   return {
     title: data.job.nameJob,
-    location: "—",
+    location:
+      Array.isArray(c?.location) && c!.location!.length > 0
+        ? c!.location![0]
+        : "—",
     experience: yExp(data.job.experienceYearsMin, data.job.experienceYearsMax),
     deadline: dateVN(post?.validUntil),
     urgent:
@@ -226,7 +206,7 @@ function mapToIntro(data: BackendJobResponse): JobIntro {
             (1000 * 60 * 60 * 24) <=
           10
         : false,
-    company: undefined,
+    company: c ? toIntroCompany(c) : undefined,
     stats: { views: undefined, applicants: undefined, shortlisted: undefined },
     tags: data.job.skills ?? [],
   };
@@ -234,6 +214,7 @@ function mapToIntro(data: BackendJobResponse): JobIntro {
 
 function mapToMain(data: BackendJobResponse): JobMain {
   const post = data.posts?.[0];
+  const c = pickCompany(data);
   const desc = data.descriptions?.[0];
 
   const responsibilities = splitBy(desc?.describeJob, /[.;•\n]+/g);
@@ -266,7 +247,10 @@ function mapToMain(data: BackendJobResponse): JobMain {
       data.job.salaryTo,
       data.job.currency
     ),
-    location: "—",
+    location:
+      Array.isArray(c?.location) && c!.location!.length > 0
+        ? c!.location![0]
+        : "—",
     experience: yExp(data.job.experienceYearsMin, data.job.experienceYearsMax),
     type: data.job.typeJob,
     deadline: dateVN(post?.validUntil),
@@ -283,197 +267,23 @@ function mapToMain(data: BackendJobResponse): JobMain {
     headcount: data.job.numberOfHires
       ? String(data.job.numberOfHires)
       : undefined,
-    company: undefined,
+    company: c ? toMainCompany(c) : undefined,
   };
 }
 
-// /** ===== API ===== */
-// async function fetchBackend(id: number): Promise<BackendJobResponse> {
-//   try {
-//     const base = getBaseUrl();
-//     const url = joinUrl(base, `/jobs/${id}/detail`);
-//     const res = await fetch(url, { cache: "no-store" });
-//     if (!res.ok) throw new Error("HTTP " + res.status);
-//     const json = (await res.json()) as BackendJobResponse;
-//     if (!json?.job?.nameJob) throw new Error("Invalid shape");
-//     return json;
-//   } catch (e) {
-//     // fallback dev: có thể bỏ nếu không muốn
-//     return {
-//       job: {
-//         id: 2,
-//         nameJob: "Fullstack Engineer",
-//         typeJob: "Full-time",
-//         schedule: {
-//           workDays: ["Mon", "Tue", "Wed", "Thu", "Fri"],
-//           weeklyHours: 40,
-//         },
-//         skills: ["TypeScript", "Node.js", "Prisma", "PostgreSQL"],
-//         domain: "Software",
-//         major: "Computer Science",
-//         experienceYearsMin: 3,
-//         experienceYearsMax: 6,
-//         salaryFrom: 30000000,
-//         salaryTo: 50000000,
-//         currency: "VND",
-//         summaryJob: "Phát triển sản phẩm cốt lõi",
-//         shiftHours: "9:00-18:00",
-//         shiftDates: ["Mon", "Tue", "Wed", "Thu", "Fri"],
-//         numberOfHires: 2,
-//       },
-//       descriptions: [
-//         {
-//           id: 2,
-//           describeJob: "Build and maintain web features.",
-//           requirementMandatory: "3+ years TS/JS; React; Node; SQL.",
-//           primitiveSkills: "Git, Docker, Testing",
-//           createdAt: "2025-09-13T16:46:23.870Z",
-//           author: {
-//             id: 1,
-//             displayName: "Author Seed",
-//             email: "seed.author@example.com",
-//           },
-//         },
-//       ],
-//       posts: [
-//         {
-//           id: 2,
-//           jobDescriptionId: 2,
-//           companyId: 1,
-//           recruiterId: 2,
-//           hiringManagerId: 3,
-//           postedDate: "2025-09-13T16:46:23.876Z",
-//           validUntil: "2025-10-28T16:46:23.876Z",
-//           status: "OPEN",
-//           userId: null,
-//           isOpen: true,
-//         },
-//       ],
-//       benefits: [
-//         {
-//           jobId: 2,
-//           benefitId: 1,
-//           jobDescriptionId: 2,
-//           benefit: {
-//             id: 1,
-//             createdAt: "2025-09-13T14:10:28.504Z",
-//             updatedAt: "2025-09-13T14:10:28.504Z",
-//             group: {
-//               id: 1,
-//               code: "finance",
-//               titleBenefits: "Tài chính",
-//               icon: "Wallet",
-//               subtitleBenefit: { text: "Cấu trúc thu nhập minh bạch" },
-//             },
-//           },
-//         },
-//         {
-//           jobId: 2,
-//           benefitId: 3,
-//           jobDescriptionId: 2,
-//           benefit: {
-//             id: 3,
-//             createdAt: "2025-09-13T14:10:28.506Z",
-//             updatedAt: "2025-09-13T14:10:28.506Z",
-//             group: {
-//               id: 2,
-//               code: "health",
-//               titleBenefits: "Sức khoẻ & bảo hiểm",
-//               icon: "Heart",
-//               subtitleBenefit: { text: "Bảo vệ toàn diện" },
-//             },
-//           },
-//         },
-//       ],
-//       counts: { descriptions: 1, posts: 1, benefits: 2 },
-//     };
-//   }
-// }
+// NEW: tính trung bình rating từ mảng reviews
+function calcAvgRating(list: Array<{ rating?: number; status?: string }>) {
+  if (!Array.isArray(list) || list.length === 0) return null;
+  // Ưu tiên review APPROVED (nếu backend có status)
+  const approved = list.filter(
+    (r) => (r as any).status === "APPROVED" || (r as any).status == null
+  );
+  const useList = approved.length ? approved : list;
+  const sum = useList.reduce((s, r) => s + (Number(r?.rating) || 0), 0);
+  const avg = useList.length ? sum / useList.length : 0;
+  return Math.round(avg * 10) / 10; // 1 chữ số thập phân
+}
 
-// export default function JobDetailPage() {
-//   // Lấy jobId từ URL (?jobId=... hoặc /jobs/:id)
-//   const [jobId, setJobId] = useState<number>(2);
-//   useEffect(() => {
-//     try {
-//       if (typeof window !== "undefined") {
-//         const u = new URL(window.location.href);
-//         const q = u.searchParams.get("jobId");
-//         if (q && !Number.isNaN(parseInt(q))) setJobId(parseInt(q));
-//         else {
-//           const m = window.location.pathname.match(/\/jobs\/(\d+)/);
-//           if (m && m[1]) setJobId(parseInt(m[1]));
-//         }
-//       }
-//     } catch (error) {
-//       console.warn("Failed to resolve jobId from URL", error);
-//     }
-//   }, []);
-//
-//   const [saved, setSaved] = useState(false);
-//   const [data, setData] = useState<BackendJobResponse | null>(null);
-//
-//   useEffect(() => {
-//     fetchBackend(jobId).then(setData);
-//   }, [jobId]);
-//
-//   const jobIntro: JobIntro | null = useMemo(
-//     () => (data ? mapToIntro(data) : null),
-//     [data]
-//   );
-//   const jobMain: JobMain | null = useMemo(
-//     () => (data ? mapToMain(data) : null),
-//     [data]
-//   );
-//
-//   if (!jobIntro || !jobMain) {
-//     return (
-//       <main className="mx-auto w-full max-w-7xl px-4 py-6 md:px-6 lg:px-8">
-//         <div className="animate-pulse space-y-4">
-//           <div className="h-10 w-2/3 rounded-lg bg-neutral-200" />
-//           <div className="h-40 rounded-xl bg-neutral-100" />
-//           <div className="h-80 rounded-xl bg-neutral-100" />
-//         </div>
-//       </main>
-//     );
-//   }
-//
-//   const gallery: GalleryItem[] = [
-//     {
-//       id: 1,
-//       src: "https://images.unsplash.com/photo-1559339352-11d035aa65de?q=80&w=1400&auto=format&fit=crop",
-//       alt: "Không gian sân vườn",
-//     },
-//     {
-//       id: 2,
-//       src: "https://images.unsplash.com/photo-1544145945-f90425340c7e?q=80&w=1400&auto=format&fit=crop",
-//       alt: "Nội thất nhà hàng",
-//     },
-//     {
-//       id: 3,
-//       src: "https://images.unsplash.com/photo-1504674900247-0877df9cc836?q=80&w=1400&auto=format&fit=crop",
-//       alt: "BBQ & bar",
-//     },
-//   ];
-//
-//   return (
-//     <main className="mx-auto w-full max-w-7xl px-4 py-6 md:px-6 lg:px-8">
-//       <JobDetailPageIntro
-//         job={jobIntro}
-//         saved={saved}
-//         onToggleSave={() => setSaved((s) => !s)}
-//         onApply={() => console.log("apply")}
-//       />
-//       <JobDetailPageMain
-//         job={jobMain}
-//         gallery={gallery}
-//         saved={saved}
-//         onToggleSave={() => setSaved((s) => !s)}
-//         onApply={() => console.log("apply")}
-//         showSidebar
-//       />
-//     </main>
-//   );
-// }
 export default function JobDetailPage() {
   const params = useParams<{ slug?: string }>(); // ⟵ lưu ý: slug
   const search = useSearchParams();
@@ -504,6 +314,7 @@ export default function JobDetailPage() {
     (async () => {
       try {
         const json = await getJson<any>(`/jobs/${jobId}/detail`);
+        console.log("job", json);
         setData(json);
       } catch {
         setData(null);
@@ -511,16 +322,84 @@ export default function JobDetailPage() {
     })();
   }, [jobId]);
 
-  const jobIntro: JobIntro | null = useMemo(
-    () => (data ? mapToIntro(data) : null),
-    [data]
-  );
-  const jobMain: JobMain | null = useMemo(
-    () => (data ? mapToMain(data) : null),
-    [data]
-  );
+  // NEW: rating của company
+  const [companyRating, setCompanyRating] = useState<number | null>(null);
+  const apiBase = useMemo(() => getBaseUrl(), []);
+  const companyId = useMemo<number | null>(() => {
+    const p = data?.posts?.[0];
+    return data?.company?.id ?? p?.company?.id ?? p?.companyId ?? null;
+  }, [data]);
+
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      if (!companyId) {
+        if (mounted) setCompanyRating(null);
+        return;
+      }
+      try {
+        // ✅ Gọi đúng path bạn yêu cầu
+        const reviews = await getJson<any[]>(`/companies/${companyId}/reviews`);
+        // Tính trung bình từ field "rating"
+        const approved = (Array.isArray(reviews) ? reviews : []).filter(
+          (r) => r?.status === "APPROVED" || r?.status == null
+        );
+        const nums = approved
+          .map((r) => Number(r?.rating))
+          .filter(Number.isFinite);
+        const avg = nums.length
+          ? Math.round((nums.reduce((a, b) => a + b, 0) / nums.length) * 10) /
+            10
+          : 0;
+        if (mounted) setCompanyRating(avg);
+      } catch {
+        if (mounted) setCompanyRating(null);
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, [companyId]);
+
+  const jobIntro: JobIntro | null = useMemo(() => {
+    if (!data) return null;
+    const base = mapToIntro(data);
+    // NEW: bơm rating vào Intro
+    if (base?.company) {
+      base.company = { ...base.company, rating: companyRating ?? undefined };
+    }
+    return base;
+  }, [data, companyRating]); // NEW: thêm companyRating vào deps
+
+  const jobMain: JobMain | null = useMemo(() => {
+    if (!data) return null;
+    const base = mapToMain(data);
+    // NEW: bơm rating vào Main
+    if (base?.company) {
+      base.company = { ...base.company, rating: companyRating ?? undefined };
+    }
+    return base;
+  }, [data, companyRating]); // NEW: thêm companyRating vào deps
 
   const [openApply, setOpenApply] = useState(false);
+  // NEW: trạng thái đăng nhập
+  const [isAuthed, setIsAuthed] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      try {
+        // đổi '/auth/me' thành endpoint thực tế trả 200 khi có phiên
+        await getJson<any>("/auth/me");
+        if (mounted) setIsAuthed(true);
+      } catch {
+        if (mounted) setIsAuthed(false);
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, []);
   const gallery: GalleryItem[] = [
     {
       id: 1,
@@ -571,6 +450,12 @@ export default function JobDetailPage() {
         open={openApply}
         onCloseAction={() => setOpenApply(false)}
         jobPostId={jobId}
+        isAuthenticated={isAuthed ?? undefined} // NEW
+        loginHref={
+          typeof window !== "undefined"
+            ? `/auth/login?next=${encodeURIComponent(window.location.href)}`
+            : "/auth/login"
+        } // NEW (tuỳ chọn)
       />
     </main>
   );

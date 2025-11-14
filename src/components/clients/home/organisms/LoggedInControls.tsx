@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { Image } from "@heroui/react";
 import { brand } from "@/components/clients/home/tokens/brand";
+import Link from "next/link";
 
 /** ====== FLAG đăng nhập tạm thời (khi chưa có /auth/me) ====== */
 export function setLoggedInFlag(value: boolean) {
@@ -367,7 +368,9 @@ function LoggedInControls({
             </button>
             {avatarSections.upgrade && (
               <ul className="mb-2 ml-10 list-disc space-y-1 text-[14px] text-slate-600">
-                <li>TopCV Pro</li>
+                <li>
+                  <Link href={"/pricing"}>Kabaxp Pro</Link>
+                </li>
                 <li>Tính năng nâng cao</li>
               </ul>
             )}

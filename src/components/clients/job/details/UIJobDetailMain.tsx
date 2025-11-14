@@ -124,7 +124,7 @@
 //           hue={hue}
 //         />
 //         <div className="min-w-0">
-//           <h3 className={cx("text-lg font-semibold leading-tight", h.text)}>
+//           <h3 className={cx("text-lg fonts-semibold leading-tight", h.text)}>
 //             {title}
 //           </h3>
 //           {description && (
@@ -227,7 +227,7 @@
 //       </span>
 //       <div className="min-w-0 leading-tight">
 //         <div className="text-xs text-neutral-500">{label}</div>
-//         <div className="truncate text-[15px] font-semibold text-neutral-900">
+//         <div className="truncate text-[15px] fonts-semibold text-neutral-900">
 //           {value}
 //         </div>
 //         {hint && <div className="text-xs text-neutral-500">{hint}</div>}
@@ -318,7 +318,7 @@
 //         {icon}
 //         {label}
 //       </div>
-//       <div className="text-lg font-semibold text-neutral-900">{value}</div>
+//       <div className="text-lg fonts-semibold text-neutral-900">{value}</div>
 //       {sub && <div className="text-xs text-neutral-600">{sub}</div>}
 //     </div>
 //   );
@@ -345,7 +345,7 @@
 //           >
 //             <Circle className="size-2 text-white" />
 //           </span>
-//           <div className="font-medium text-neutral-900">{s.title}</div>
+//           <div className="fonts-medium text-neutral-900">{s.title}</div>
 //           {s.desc && <div className="text-sm text-neutral-600">{s.desc}</div>}
 //           {s.hint && <div className="text-xs text-neutral-500">{s.hint}</div>}
 //         </li>
@@ -368,7 +368,7 @@
 //       <Icon className="mt-0.5 size-4 text-neutral-500" />
 //       <div className="flex-1">
 //         <span className="text-neutral-500">{k}:</span>{" "}
-//         <span className="font-medium text-neutral-900">{v}</span>
+//         <span className="fonts-medium text-neutral-900">{v}</span>
 //       </div>
 //     </div>
 //   );
@@ -389,7 +389,7 @@
 //     <div className="rounded-2xl border bg-white p-4 ring-1 ring-neutral-200">
 //       <div className="mb-2 flex items-center gap-2">
 //         <Icon className="size-4 text-sky-700" />
-//         <div className="text-sm font-semibold text-neutral-900">{title}</div>
+//         <div className="text-sm fonts-semibold text-neutral-900">{title}</div>
 //       </div>
 //       {desc && <p className="mb-3 text-sm text-neutral-600">{desc}</p>}
 //       {children}
@@ -405,7 +405,7 @@
 //       aria-label={name}
 //     >
 //       <div className="flex items-center justify-between text-sm">
-//         <span className="font-medium text-neutral-800">{name}</span>
+//         <span className="fonts-medium text-neutral-800">{name}</span>
 //         <span className="text-neutral-500">{value}%</span>
 //       </div>
 //       <div className="h-2 w-full overflow-hidden rounded-full bg-neutral-200">
@@ -485,12 +485,12 @@
 //       className="group flex items-start gap-3 rounded-xl p-2 hover:bg-neutral-50"
 //     >
 //       <div className="mt-0.5 grid size-10 place-items-center rounded-lg bg-gradient-to-br from-sky-600 to-emerald-600 text-white shadow-sm">
-//         <span className="text-xs font-semibold">{letters(company)}</span>
+//         <span className="text-xs fonts-semibold">{letters(company)}</span>
 //       </div>
 //       <div className="min-w-0 flex-1">
 //         <Link
 //           href="#"
-//           className="line-clamp-1 font-medium text-neutral-900 hover:underline"
+//           className="line-clamp-1 fonts-medium text-neutral-900 hover:underline"
 //         >
 //           {title}
 //         </Link>
@@ -642,7 +642,7 @@ export function SectionHeader({
           hue={hue}
         />
         <div className="min-w-0">
-          <h3 className={cx("text-lg font-semibold leading-tight", h.text)}>
+          <h3 className={cx("fonts-semibold text-lg leading-tight", h.text)}>
             {title}
           </h3>
           {description && (

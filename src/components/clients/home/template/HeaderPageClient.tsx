@@ -45,10 +45,10 @@ export default function HeaderPageClient() {
             <MegaMenu kind="tools" />
             <MegaMenu kind="guide" />
             <Link
-              href="#topcv"
+              href="/pricing"
               className="flex items-center text-[15px] font-medium text-slate-700 hover:text-slate-900"
             >
-              TopCV <KxBadge>Pro</KxBadge>
+              Kabaxp <KxBadge>Enterp</KxBadge>
             </Link>
           </nav>
 

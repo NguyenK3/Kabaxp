@@ -1,0 +1,28 @@
+/* Ẩn overlay/toolbar/handles mặc định để gọn mắt */
+.eb > .eb__overlay,
+.eb > .eb__toolbar,
+.eb > .eb__resize {
+    opacity: 0;
+    transition: opacity 150ms ease;
+}
+
+/* Hiện khi hover hoặc focus trong khối */
+.eb:hover > .eb__overlay,
+.eb:focus-within > .eb__overlay,
+.eb:hover > .eb__toolbar,
+.eb:focus-within > .eb__toolbar,
+.eb:hover > .eb__resize,
+.eb:focus-within > .eb__resize {
+    opacity: 1;
+}
+
+/* Chỉ hiển thị khối sâu nhất (ẩn UI của cha khi con đang active) */
+.eb:has(.eb:hover) > .eb__overlay,
+.eb:has(.eb:focus-within) > .eb__overlay,
+.eb:has(.eb:hover) > .eb__toolbar,
+.eb:has(.eb:focus-within) > .eb__toolbar,
+.eb:has(.eb:hover) > .eb__resize,
+.eb:has(.eb:focus-within) > .eb__resize {
+    opacity: 0;
+    pointer-events: none;
+}

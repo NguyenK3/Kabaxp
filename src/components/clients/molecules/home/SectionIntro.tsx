@@ -219,8 +219,8 @@ const SectionIntro = () => {
             </p>
 
             {/* Decorative quote marks */}
-            {/*<div className="absolute -left-8 top-0 text-4xl text-purple-200 font-serif">"</div>*/}
-            {/*<div className="absolute -right-8 bottom-0 text-4xl text-purple-200 font-serif">"</div>*/}
+            {/*<div className="absolute -left-8 top-0 text-4xl text-purple-200 fonts-serif">"</div>*/}
+            {/*<div className="absolute -right-8 bottom-0 text-4xl text-purple-200 fonts-serif">"</div>*/}
           </div>
           {/* Stats Banner */}
           <motion.div

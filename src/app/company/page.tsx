@@ -1,15 +1,16 @@
 "use client";
 
-import { CompanyId } from "@/components/clients/pages/company/[id]/CompanyId";
-import Header_Search from "@/components/shared/HeaderSearch";
+import { CompanyId } from "@/components/clients/company/[id]/CompanyId";
 import FooterSearch from "@/components/shared/FooterSearch";
+import CompaniesHomePage from "@/components/clients/company/CompaniesHomePage";
+import HeaderPageClient from "@/components/clients/home/template/HeaderPageClient";
 
 const CompanyPage = () => {
   return (
     <main>
-      <Header_Search />
+      <HeaderPageClient />
       <section>
-        <CompanyId nameCompany={"CÔNG TY TNHH C-STORE VIỆT NAM"} />
+        <CompaniesHomePage />
       </section>
       <FooterSearch />
     </main>

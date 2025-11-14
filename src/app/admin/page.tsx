@@ -760,7 +760,9 @@ function Sidebar() {
             active={
               isActive("/admin") &&
               !isActive("/admin/jobs") &&
-              !isActive("/admin/applications")
+              !isActive("/admin/applications") &&
+              !isActive("/admin/subscriptions") &&
+              !isActive("/admin/company")
             }
           />
           <SideItem
@@ -774,6 +776,18 @@ function Sidebar() {
             label="Applications"
             href="/admin/applications"
             active={isActive("/admin/applications")}
+          />
+          <SideItem
+            icon={<Users className="h-4 w-4" />}
+            label="Subscriptions"
+            href="/admin/subscriptions"
+            active={isActive("/admin/subscriptions")}
+          />
+          <SideItem
+            icon={<Users className="h-4 w-4" />}
+            label="Company"
+            href="/admin/company"
+            active={isActive("/admin/company")}
           />
 
           {/* Các mục demo giữ nguyên kiểu disabled để không phá UI */}

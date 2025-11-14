@@ -511,7 +511,7 @@
 //             <div className="mb-4 flex flex-wrap items-center gap-3">
 //               <div className="flex items-center gap-2 rounded-2xl bg-gradient-to-r from-sky-50 to-cyan-50 px-3 py-1.5">
 //                 <Sparkles className="h-4 w-4 text-sky-600" />
-//                 <span className="text-sm font-medium">Tìm kiếm thông minh</span>
+//                 <span className="text-sm fonts-medium">Tìm kiếm thông minh</span>
 //               </div>
 //               <div className="ml-auto flex items-center gap-2">
 //                 <Tooltip content="Lưu tìm kiếm">
@@ -664,7 +664,7 @@
 //       <div className="mx-auto max-w-7xl px-4 pb-14">
 //         <div className="text-foreground/70 mb-4 flex flex-wrap items-center gap-3 text-sm">
 //           <span>
-//             Tìm thấy <span className="font-semibold">{total}</span> việc làm phù
+//             Tìm thấy <span className="fonts-semibold">{total}</span> việc làm phù
 //             hợp
 //           </span>
 //           <Tabs
@@ -773,7 +773,7 @@
 //                 <CardBody>
 //                   <div className="flex items-center gap-2 text-sky-700">
 //                     <Sparkles className="h-4 w-4" />
-//                     <div className="font-medium">Không tìm thấy kết quả.</div>
+//                     <div className="fonts-medium">Không tìm thấy kết quả.</div>
 //                   </div>
 //                 </CardBody>
 //               </Card>
@@ -856,9 +856,10 @@ export type JobPostApi = {
   company: {
     id: number;
     name: string | null;
+    logoCompany: string | null;
     industryCompany: string | null;
     sizeCompany: number | null;
-    location: any | null;
+    locations?: string[];
   } | null;
   jobDescription: {
     id: number;
@@ -898,8 +899,10 @@ type UiJob = {
   salary: string;
   company: string;
   companyShort: string;
+  logo?: string | null;
   tags: string[];
   location: string;
+  locations?: string[];
   exp: string;
   posted: string;
   applicants: number | string;
@@ -937,28 +940,45 @@ function formatSalary(j?: JobPostApi["jobDescription"] | null) {
   const f = job.salaryFrom ?? undefined;
   const t = job.salaryTo ?? undefined;
   if (!f && !t) return "Thoả thuận";
-  const toMil = (n: number) => `${Math.round(n / 1_000_000)}tr`;
-  if (f && t) return `${toMil(f)} - ${toMil(t)} ${job.currency ?? "VND"}`;
-  if (f) return `≥ ${toMil(f)} ${job.currency ?? "VND"}`;
-  return `≤ ${toMil(t!)} ${job.currency ?? "VND"}`;
+
+  const cur = (job.currency || "VND").toUpperCase();
+  const nfUS = new Intl.NumberFormat("en-US");
+  const nfVN = new Intl.NumberFormat("vi-VN");
+
+  if (cur === "USD") {
+    const fmt = (n: number) => `$${nfUS.format(n)}`;
+    if (f && t) return `${fmt(f)} - ${fmt(t)} USD`;
+    if (f) return `≥ ${fmt(f)} USD`;
+    return `≤ ${fmt(t!)} USD`;
+  }
+
+  // Mặc định VND
+  const toMilVND = (n: number) =>
+    n >= 1_000_000 ? `${Math.round(n / 1_000_000)}tr` : `${nfVN.format(n)}đ`;
+  if (f && t) return `${toMilVND(f)} - ${toMilVND(t)} VND`;
+  if (f) return `≥ ${toMilVND(f)} VND`;
+  return `≤ ${toMilVND(t!)} VND`;
 }
 
 function mapApiToUi(item: JobPostApi): UiJob {
   const j = item.jobDescription?.job;
   const companyName = item.company?.name || "—";
   const skills = (Array.isArray(j?.skills) ? j?.skills : []) as string[];
+  const locs = Array.isArray(item.company?.locations)
+    ? (item.company!.locations as string[]).filter(Boolean)
+    : Array.isArray((item.company as any)?.location)
+      ? ((item.company as any).location as string[]).filter(Boolean)
+      : [];
+  const locLabel = locs.length ? locs[0] : "—"; // hoặc locs.join(" • ")
   return {
-    id: item.id,
+    id: item.jobDescription?.job?.id as number,
     title: j?.nameJob ?? "—",
     salary: formatSalary(item.jobDescription),
     company: companyName,
     companyShort: initials(companyName),
+    logo: item.company?.logoCompany ?? null,
     tags: skills,
-    location:
-      (item.company?.location &&
-        ((item.company.location as any).city ||
-          (item.company.location as any).address)) ||
-      "—",
+    location: locLabel,
     exp:
       j?.experienceYearsMin != null || j?.experienceYearsMax != null
         ? `${j?.experienceYearsMin ?? 0}-${j?.experienceYearsMax ?? "?"}y`
@@ -1064,107 +1084,6 @@ export function JobSearchPage() {
       setPage(1);
     }
   }, [searchParams]);
-
-  // // ====== build params ======
-  // const buildParams = React.useCallback(
-  //   (overridePage?: number) => {
-  //     // 1) industries = union từ hero(cat) + panel
-  //     const selectedCategoryValues = new Set<string>();
-  //     if (cat && cat !== "all") selectedCategoryValues.add(cat);
-  //     if (panelFilters)
-  //       panelFilters.categories.forEach(
-  //         (v) => v !== "all" && selectedCategoryValues.add(v)
-  //       );
-  //     const industries = Array.from(selectedCategoryValues)
-  //       .map((v) => categories.find((c) => c.value === v)?.label)
-  //       .filter(Boolean) as string[]; // nếu backend cần "code", đổi .label → .value
-  //
-  //     // 2) workTypes từ panel
-  //     const workTypes = panelFilters
-  //       ? (
-  //           Object.entries(panelFilters.work) as Array<
-  //             ["remote" | "hybrid" | "on_site", boolean]
-  //           >
-  //         )
-  //           .filter(([, on]) => on)
-  //           .map(([k]) => k)
-  //       : [];
-  //
-  //     // 3) experience: ưu tiên panel, fallback hero
-  //     const expToRange = (v: string): { min?: number; max?: number } => {
-  //       switch (v) {
-  //         case "lt1":
-  //           return { max: 0 };
-  //         case "1y":
-  //           return { min: 1, max: 1 };
-  //         case "2y":
-  //           return { min: 2, max: 2 };
-  //         case "3y":
-  //           return { min: 3, max: 3 };
-  //         case "4y":
-  //           return { min: 4, max: 4 };
-  //         case "5y":
-  //           return { min: 5, max: 5 };
-  //         case "gt5":
-  //           return { min: 6 };
-  //         default:
-  //           return {};
-  //       }
-  //     };
-  //     const expRange = panelFilters
-  //       ? expToRange(panelFilters.exp)
-  //       : expToRange(exp);
-  //
-  //     // 4) salary: (triệu) → VND; ưu tiên panel, fallback hero
-  //     const tri = (s?: string) =>
-  //       s && s.trim() !== ""
-  //         ? Math.max(0, parseInt(s, 10)) * 1_000_000
-  //         : undefined;
-  //     const sMin = panelFilters ? tri(panelFilters.salary.min) : tri(salaryMin);
-  //     const sMax = panelFilters ? tri(panelFilters.salary.max) : tri(salaryMax);
-  //
-  //     // 5) benefits từ panel (đã khớp backend)
-  //     const benefits = panelFilters ? Array.from(panelFilters.benefits) : [];
-  //
-  //     // 6) keyword/location/companyId
-  //     const q = keyword.trim() || undefined;
-  //     const loc = location.trim() || undefined;
-  //
-  //     return {
-  //       // search intent
-  //       q,
-  //       location: loc,
-  //       companyId,
-  //
-  //       // filters
-  //       industries: industries.length ? industries : undefined,
-  //       workTypes: workTypes.length ? workTypes : undefined,
-  //       experienceMinYears: expRange.min,
-  //       experienceMaxYears: expRange.max,
-  //       salaryMin: sMin,
-  //       salaryMax: sMax,
-  //       benefits: benefits.length ? benefits : undefined,
-  //
-  //       // paging/sort
-  //       page: overridePage ?? page,
-  //       limit: pageSize,
-  //       sort, // ✅ state hoá sort
-  //     };
-  //   },
-  //   [
-  //     keyword,
-  //     location,
-  //     companyId, // ✅ tránh stale
-  //     cat,
-  //     exp,
-  //     salaryMin,
-  //     salaryMax,
-  //     panelFilters,
-  //     page,
-  //     pageSize,
-  //     sort, // ✅ tránh stale
-  //   ]
-  // );
 
   // Cho phép buildParams nhận filters tạm thời
   const buildParams = React.useCallback(
@@ -1275,23 +1194,7 @@ export function JobSearchPage() {
           total: number;
           items: JobPostApi[];
         }>("/jobs/search", { params });
-        // console.log("params", params);
-        console.log("data", data);
-        console.log(
-          "url",
-          http.getUri({
-            url: "/jobs/search",
-            params,
-            paramsSerializer: {
-              serialize: (p) =>
-                qs.stringify(p, {
-                  arrayFormat: "repeat",
-                  skipNulls: true,
-                  encode: true,
-                }),
-            },
-          })
-        );
+        console.log("params", data);
 
         setTotal(data.total);
         setVisibleJobs(data.items.map(mapApiToUi));
@@ -1390,7 +1293,6 @@ export function JobSearchPage() {
 
     // push URL (Next.js App Router)
     router.push(sp.toString() ? `/search?${sp.toString()}` : "/search");
-    console.log('"onApplyPanel" pushed URL:', sp.toString());
 
     // 3) gọi fetch
     if (page !== 1) setPage(1);
