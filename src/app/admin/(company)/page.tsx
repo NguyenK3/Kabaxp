@@ -1,13 +1,13 @@
 import { redirect } from "next/navigation";
 import AdminDashboardDefaultAi from "@/components/admins/home/AdminDashboardDefaultAi";
 
-const AdminDashBoardPage = ({
-  searchParams,
-}: {
-  searchParams: { companyId?: string; companyName?: string };
-}) => {
-  const companyIdStr = searchParams.companyId;
-  const companyName = searchParams.companyName ?? "";
+const AdminDashBoardPage = async (props: any) => {
+  const searchParams = (await props?.searchParams) as
+    | { companyId?: string; companyName?: string }
+    | undefined;
+
+  const companyIdStr = searchParams?.companyId;
+  const companyName = searchParams?.companyName ?? "";
 
   // Không có companyId => bắt buộc qua chọn công ty (server-side)
   if (!companyIdStr) {

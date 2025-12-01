@@ -7,6 +7,7 @@ import {
 } from "@/components/cv/edit/BlockEditorCore";
 import { createPortal } from "react-dom";
 import React from "react";
+import { toast } from "sonner";
 
 export type ExpItem = {
   id: string;
@@ -54,7 +55,11 @@ export function useExpState(key: string, addEventName = "cv:exp:add") {
   React.useEffect(() => {
     try {
       localStorage.setItem(key, JSON.stringify(items));
-    } catch {}
+    } catch {
+      toast.error(
+        "Không thể đọc dữ liệu kinh nghiệm làm việc từ trình duyệt. Bắt đầu với danh sách trống."
+      );
+    }
     window.dispatchEvent(
       new CustomEvent("cv:exp:state", { detail: { items } })
     );

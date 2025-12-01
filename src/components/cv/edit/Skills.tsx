@@ -6,6 +6,7 @@ import {
   useSlot,
 } from "@/components/cv/edit/BlockEditorCore";
 import React from "react";
+import { toast } from "sonner";
 
 export type SkillItem = { id: string; text: string };
 
@@ -20,7 +21,11 @@ export function useSkillState(key: string) {
   React.useEffect(() => {
     try {
       localStorage.setItem(key, JSON.stringify(items));
-    } catch {}
+    } catch {
+      toast.error(
+        "Không thể đọc dữ liệu kỹ năng từ trình duyệt. Bắt đầu với danh sách trống."
+      );
+    }
   }, [items, key]);
   return { items, setItems } as const;
 }

@@ -1,3 +1,5 @@
+"use client";
+
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type {
   CompanyBackend,
@@ -47,7 +49,6 @@ function CompanyCard({ c }: { c: CompanyUI }) {
       <div className="flex h-full cursor-pointer items-start gap-3 rounded-2xl border bg-white p-5 shadow-sm transition-shadow hover:shadow-md">
         <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-gray-100 text-sm font-semibold">
           {c.logoCompany ? (
-            // eslint-disable-next-line @next/next/no-img-element
             <img
               src={c.logoCompany}
               alt={c.name}

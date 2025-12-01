@@ -396,7 +396,9 @@ function LoggedInControls({
                   </Link>
                 </li>
                 <li>
-                  <Link href={"/recommended-jobs"}></Link>
+                  <Link href={"/recommended-jobs"}>
+                    Việc làm phù hợp với bạn
+                  </Link>
                 </li>
               </ul>
             )}
@@ -515,7 +517,7 @@ function LoggedInControls({
               Bạn là quản trị viên
             </span>
             <Link
-              href="/admin/(admin)"
+              href="/admin"
               className="inline-flex items-center gap-2 text-[15px] font-semibold text-slate-800 hover:text-slate-900"
             >
               Vào trang quản trị <ChevronRight className="h-4 w-4" />
@@ -529,7 +531,7 @@ function LoggedInControls({
               Tài khoản công ty
             </span>
             <Link
-              href="/admin/(company)"
+              href="/admin"
               className="inline-flex items-center gap-2 text-[15px] font-semibold text-slate-800 hover:text-slate-900"
             >
               Quản lý tin tuyển dụng <ChevronRight className="h-4 w-4" />

@@ -65,7 +65,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { api } from "@/components/admins/company/api";
-import Link from "next/link";
 import { isEmployeeWithToken } from "@/components/admins/jobs/jobsApi";
 import TopNav from "@/components/admins/home/TopNav";
 

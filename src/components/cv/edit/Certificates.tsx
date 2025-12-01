@@ -245,6 +245,7 @@ import {
   useSlot,
 } from "@/components/cv/edit/BlockEditorCore";
 import React from "react";
+import { toast } from "sonner";
 
 export type EduItem = {
   id: string;
@@ -283,7 +284,11 @@ export function useEduState(key: string) {
   React.useEffect(() => {
     try {
       localStorage.setItem(key, JSON.stringify(items));
-    } catch {}
+    } catch {
+      toast.error(
+        "Không thể lưu chứng chỉ vào trình duyệt. Thay đổi của bạn có thể không được lưu."
+      );
+    }
   }, [items, key]);
 
   return { items, setItems } as const;

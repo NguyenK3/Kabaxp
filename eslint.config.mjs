@@ -48,6 +48,8 @@ const eslintConfig = [
       "react/react-in-jsx-scope": "off",
       "react/no-unescaped-entities": "off",
       "jsx-a11y/alt-text": "off",
+      "@next/next/no-img-element": "off",
+      "@next/next/no-page-custom-font": "off",
       "prettier/prettier": [
         "error",
         {

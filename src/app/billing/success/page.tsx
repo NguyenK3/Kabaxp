@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { toast } from "sonner";
@@ -83,7 +83,10 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
   return (await res.json()) as T;
 }
 
-export default function CheckoutSuccessPage() {
+/**
+ * Component INNER – dùng useSearchParams ở đây
+ */
+function CheckoutSuccessInner() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
@@ -320,5 +323,22 @@ export default function CheckoutSuccessPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * Component PAGE export – bọc inner trong Suspense
+ */
+export default function CheckoutSuccessPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-[50vh] items-center justify-center text-sm text-slate-500">
+          Đang tải thông tin thanh toán...
+        </div>
+      }
+    >
+      <CheckoutSuccessInner />
+    </Suspense>
   );
 }

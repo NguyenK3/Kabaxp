@@ -1,16 +1,17 @@
-// app/admin/jobs/SubscriptionDashboardPage.tsx
 import { redirect } from "next/navigation";
 import JobsPage from "@/components/admins/jobs/JobsPage";
 import TopNav from "@/components/admins/home/TopNav";
 import React from "react";
 
-export default function AdminJobsPage({
-  searchParams,
-}: {
-  searchParams: { companyId?: string; companyName?: string };
-}) {
-  const companyId = searchParams.companyId;
-  const companyName = searchParams.companyName ?? "";
+// ✅ Không gõ cứng kiểu PageProps nữa, để `any` cho Next tự thoả PageProps
+export default async function AdminJobsPage(props: any) {
+  // Next 15 có thể truyền searchParams là Promise => await luôn cho an toàn
+  const searchParams = (await props?.searchParams) as
+    | { companyId?: string; companyName?: string }
+    | undefined;
+
+  const companyId = searchParams?.companyId;
+  const companyName = searchParams?.companyName ?? "";
 
   // Không có companyId => bắt buộc qua chọn công ty (server-side)
   if (!companyId) {

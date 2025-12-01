@@ -808,6 +808,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import Link from "next/link";
 
 // ========= CONFIG =========
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8080";
@@ -1182,7 +1183,7 @@ export default function SubscriptionDashboardPage() {
                     )
                   }
                 >
-                  Về Jobs
+                  <Link href={"/admin/jobs"}>Về Jobs</Link>
                 </Button>
               </div>
             </div>

@@ -296,6 +296,7 @@ import {
   useSlot,
 } from "@/components/cv/edit/BlockEditorCore";
 import React from "react";
+import { toast } from "sonner";
 
 export type ProjItem = {
   id: string;
@@ -329,7 +330,11 @@ export function useProjState(key: string) {
   React.useEffect(() => {
     try {
       localStorage.setItem(key, JSON.stringify(items));
-    } catch {}
+    } catch {
+      toast.error(
+        "Không thể lưu dự án làm việc nào vào trình duyệt. Thay đổi của bạn có thể không được lưu."
+      );
+    }
   }, [items, key]);
   return { items, setItems } as const;
 }
