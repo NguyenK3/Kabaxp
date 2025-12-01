@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useMemo, useState, useEffect, useRef } from "react";
-import useSWR from "swr";
+import React, { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
 import {
@@ -12,6 +11,7 @@ import {
   ResponsiveContainer,
   Legend,
 } from "recharts";
+
 import {
   Card,
   CardHeader,
@@ -20,7 +20,6 @@ import {
   CardContent,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -55,8 +54,9 @@ import {
   DrawerFooter,
 } from "@/components/ui/drawer";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { toast } from "sonner";
 import { Separator } from "@/components/ui/separator";
+
+import { toast } from "sonner";
 import {
   CalendarClock,
   CheckCircle2,
@@ -77,1050 +77,55 @@ import {
   Download,
   ExternalLink,
   AlertTriangle,
-  CalendarIcon,
+  Mail,
 } from "lucide-react";
+
 import { getAccessToken } from "@/api/token";
+import QuestionsSetupPage from "@/components/admins/interviews/QuestionsPage";
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { Calendar } from "@/components/ui/calendar";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Checkbox } from "@/components/ui/checkbox";
-
-/* =====================
-   Config & Fetcher
-===================== */
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "";
-const authFetcher = async (url: string, init?: RequestInit) => {
-  const token = getAccessToken?.() ?? "";
-  const headers: HeadersInit = {
-    ...(init?.headers || {}),
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  };
-  const res = await fetch(url, { credentials: "include", ...init, headers });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res.json();
-};
-
-/* =====================
-   Types (khớp backend)
-===================== */
-export type Stage =
-  | "applied"
-  | "application_review"
-  | "screening"
-  | "assessment"
-  | "interview_tech"
-  | "interview_manager"
-  | "offer_extended"
-  | "offer_accepted"
-  | "rejected"
-  | "withdrawn";
-
-const STAGE_ORDER: Record<Stage, number> = {
-  applied: 0,
-  application_review: 1,
-  screening: 2,
-  assessment: 3,
-  interview_tech: 4,
-  interview_manager: 5,
-  offer_extended: 6,
-  offer_accepted: 7,
-  rejected: 8,
-  withdrawn: 9,
-};
-
-const STAGE_LABEL: Record<Stage, string> = {
-  applied: "Applied",
-  application_review: "Application Review",
-  screening: "Screening",
-  assessment: "Assessment",
-  interview_tech: "Tech Interview",
-  interview_manager: "Manager Interview",
-  offer_extended: "Offer Extended",
-  offer_accepted: "Offer Accepted",
-  rejected: "Rejected",
-  withdrawn: "Withdrawn",
-};
-
-const STAGE_BADGE: Record<
+  addInterviewNote,
+  API_BASE,
+  authFetcher,
+  proposeSlots,
+  scheduleInterview,
+  submitFeedback,
+  toggleConsent,
+  useApplications,
+  useAssessmentResult,
+  useInterviews,
+  useResetAssessmentTestForCandidate,
+  useReviewAssessment,
+  useStatus,
+} from "@/components/admins/interviews/api";
+import {
+  Decision,
+  Interview,
+  IvStage,
+  NoteVisibility,
   Stage,
-  { variant: "secondary" | "outline"; className?: string }
-> = {
-  applied: { variant: "secondary", className: "bg-sky-100 text-sky-800" },
-  application_review: {
-    variant: "secondary",
-    className: "bg-indigo-100 text-indigo-800",
-  },
-  screening: {
-    variant: "secondary",
-    className: "bg-emerald-100 text-emerald-800",
-  },
-  assessment: { variant: "secondary", className: "bg-teal-100 text-teal-800" },
-  interview_tech: {
-    variant: "secondary",
-    className: "bg-amber-100 text-amber-900",
-  },
-  interview_manager: {
-    variant: "secondary",
-    className: "bg-orange-100 text-orange-900",
-  },
-  offer_extended: {
-    variant: "secondary",
-    className: "bg-violet-100 text-violet-800",
-  },
-  offer_accepted: {
-    variant: "secondary",
-    className: "bg-fuchsia-100 text-fuchsia-800",
-  },
-  rejected: { variant: "secondary", className: "bg-rose-100 text-rose-800" },
-  withdrawn: { variant: "secondary", className: "bg-gray-200 text-gray-800" },
+  STAGE_LABEL,
+  STAGE_ORDER,
+} from "@/components/admins/interviews/type";
+import {
+  copyText,
+  DateText,
+  DateTimePicker,
+  downloadIcs,
+  FeedbackList,
+  StageBadge,
+} from "@/components/admins/interviews/helper";
+import { Textarea } from "@/components/ui/textarea";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
+const queryClient = new QueryClient();
+
+const STAGE_TO_IV_STAGE: Partial<Record<Stage, IvStage[]>> = {
+  screening: ["SCREENING"],
+  interview_tech: ["TECH"],
+  interview_manager: ["MANAGER"],
 };
 
-export type ApplicationSummary = {
-  jobPostId: number;
-  appliedAt: string;
-  resumeLink: string;
-  note?: string | null;
-  latestStage: Stage;
-  latestStageAt: string;
-  candidate: {
-    id: number;
-    displayName: string;
-    email: string;
-    phoneNumber: string | null;
-  } | null;
-  job: {
-    id: number;
-    title: string | null;
-    post: {
-      id: number;
-      status: string | null;
-      validUntil: string | null;
-    } | null;
-    company: { id: number; name: string } | null;
-  } | null;
-};
-
-export type ApplicationStatus = {
-  stages: {
-    stage: Stage;
-    enteredAt: string;
-    exitedAt?: string | null;
-    sequence: number;
-  }[];
-  resume: { linkCV: string; addedDate: string } | null;
-  candidate: {
-    id: number;
-    displayName: string;
-    email: string;
-    phoneNumber: string | null;
-  } | null;
-  job: {
-    id: number;
-    title: string | null;
-    type: string | null;
-    domain: string | null;
-    major: string | null;
-    company: { id: number; name: string } | null;
-    post: {
-      id: number;
-      status: string | null;
-      validUntil: string | null;
-    } | null;
-  } | null;
-};
-
-/* ==== Interviews (BE) ==== */
-type IvStage =
-  | "SCREENING"
-  | "TECH"
-  | "HR"
-  | "MANAGER"
-  | "LOOP"
-  | "BAR_RAISING"
-  | string;
-type IvStatus =
-  | "PLANNING"
-  | "SCHEDULED"
-  | "COMPLETED"
-  | "NO_SHOW"
-  | "CANCELLED"
-  | "RESCHEDULED"
-  | string;
-type NoteVisibility = "INTERNAL" | "TEAM";
-type Decision = "STRONG_YES" | "YES" | "LEANING_NO" | "NO" | "STRONG_NO";
-
-type InterviewAssignment = {
-  id: number;
-  interviewerId: number;
-  role: "LEAD" | "SCRIBE" | "OBSERVER" | string;
-  required: boolean;
-};
-
-type Interview = {
-  id: number;
-  applicationId: number;
-  jobPostId: number | null;
-  stageType: IvStage;
-  status: IvStatus;
-  timezone?: string | null;
-  scheduledStart?: string | null;
-  scheduledEnd?: string | null;
-  meetingProvider?: "GOOGLE_MEET" | "ZOOM" | "TEAMS" | "OTHER" | null;
-  meetingLink?: string | null;
-  calendarEventId?: string | null;
-  assignments?: InterviewAssignment[];
-  // feedbacks?: InterviewFeedback[] // (BE đã include, FE lấy qua API riêng)
-};
-
-type InterviewFeedback = {
-  id: number;
-  interviewId: number;
-  interviewerId: number;
-  overall?: number | null;
-  ratingsJson?: unknown;
-  reasons?: string | null;
-  recommendation?: Decision | null;
-  submittedAt?: string | null;
-  createdAt?: string;
-};
-
-async function scheduleInterview(
-  id: number,
-  provider: "GOOGLE_MEET" | "ZOOM" | "TEAMS" | "OTHER",
-  startISO: string,
-  endISO: string,
-  createCalendarEvent: boolean
-) {
-  await authFetcher(`${API_BASE}/interview/${id}/schedule`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      provider,
-      scheduledStart: startISO,
-      scheduledEnd: endISO,
-      createCalendarEvent,
-    }),
-  });
-}
-
-async function addInterviewNote(
-  id: number,
-  content: string,
-  visibility: NoteVisibility,
-  atSecond?: number
-) {
-  await authFetcher(`${API_BASE}/interview/${id}/notes`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ content, visibility, atSecond }),
-  });
-}
-
-async function toggleConsent(id: number, recording: boolean) {
-  await authFetcher(`${API_BASE}/interview/${id}/consent`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ recording }),
-  });
-}
-
-async function proposeSlots(
-  id: number,
-  slots: { start: string; end: string }[]
-) {
-  await authFetcher(`${API_BASE}/interview/${id}/slots/propose`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ slots }),
-  });
-}
-
-async function submitFeedback(
-  id: number,
-  payload: {
-    overall?: number;
-    ratings?: Record<string, number>;
-    reasons?: string;
-    recommendation?: Decision;
-    submit?: boolean;
-  }
-) {
-  await authFetcher(`${API_BASE}/interview/${id}/feedback`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-}
-
-/* =====================
-   Small UI helpers
-===================== */
-function StageBadge({ stage }: { stage: Stage }) {
-  const b = STAGE_BADGE[stage];
-  return (
-    <Badge
-      variant={b.variant}
-      className={b.className}
-    >
-      {STAGE_LABEL[stage]}
-    </Badge>
-  );
-}
-
-function DateTimePicker({
-  valueISO,
-  onChangeISO,
-}: {
-  valueISO?: string;
-  onChangeISO: (iso: string) => void;
-}) {
-  const [open, setOpen] = React.useState(false);
-  const init = valueISO ? new Date(valueISO) : undefined;
-  const [date, setDate] = React.useState<Date | undefined>(init);
-  const [hour, setHour] = React.useState<number>(init ? init.getHours() : 9);
-  const [minute, setMinute] = React.useState<number>(
-    init ? init.getMinutes() : 0
-  );
-
-  function apply(d?: Date) {
-    const base = d ?? date ?? new Date();
-    const dt = new Date(
-      base.getFullYear(),
-      base.getMonth(),
-      base.getDate(),
-      hour,
-      minute,
-      0
-    );
-    onChangeISO(dt.toISOString());
-  }
-
-  return (
-    <Popover
-      open={open}
-      onOpenChange={setOpen}
-    >
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          className="justify-between"
-        >
-          {date
-            ? `${date.toLocaleDateString()} ${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`
-            : "Chọn ngày & giờ"}
-          <CalendarIcon className="ml-2 h-4 w-4" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent
-        align="start"
-        className="w-auto p-3"
-      >
-        <div className="flex gap-3">
-          <Calendar
-            mode="single"
-            selected={date}
-            onSelect={(d) => setDate(d ?? undefined)}
-            initialFocus
-          />
-          <div className="grid gap-2">
-            <Label>Giờ</Label>
-            <Select
-              value={String(hour)}
-              onValueChange={(v) => setHour(Number(v))}
-            >
-              <SelectTrigger className="w-24">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="max-h-60">
-                {Array.from({ length: 24 }, (_, i) => (
-                  <SelectItem
-                    key={i}
-                    value={String(i)}
-                  >
-                    {String(i).padStart(2, "0")}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Label>Phút</Label>
-            <Select
-              value={String(minute)}
-              onValueChange={(v) => setMinute(Number(v))}
-            >
-              <SelectTrigger className="w-24">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="max-h-60">
-                {Array.from({ length: 12 }, (_, i) => i * 5).map((m) => (
-                  <SelectItem
-                    key={m}
-                    value={String(m)}
-                  >
-                    {String(m).padStart(2, "0")}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Button
-              onClick={() => {
-                apply();
-                setOpen(false);
-              }}
-            >
-              Xong
-            </Button>
-          </div>
-        </div>
-      </PopoverContent>
-    </Popover>
-  );
-}
-
-function QuestionsPanel() {
-  const [q, setQ] = React.useState("");
-  const [newText, setNewText] = React.useState("");
-  const [newCompetency, setNewCompetency] = React.useState("");
-  const { data, mutate, isLoading } = useSWR(
-    () => `${API_BASE}/questions${q ? `?q=${encodeURIComponent(q)}` : ""}`,
-    authFetcher
-  );
-
-  async function createQuestion() {
-    if (!newText.trim()) {
-      toast.error("Nhập nội dung câu hỏi");
-      return;
-    }
-    try {
-      await authFetcher(`${API_BASE}/questions`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          text: newText.trim(),
-          competencyKey: newCompetency.trim() || undefined,
-        }),
-      });
-      toast.success("Đã tạo câu hỏi");
-      setNewText("");
-      setNewCompetency("");
-      mutate();
-    } catch (e) {
-      toast.error("Lỗi tạo question", { description: String(e) });
-    }
-  }
-
-  async function updateQuestion(id: number, text: string, comp?: string) {
-    try {
-      await authFetcher(`${API_BASE}/questions/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...(text !== undefined ? { text } : {}),
-          ...(comp !== undefined ? { competencyKey: comp || null } : {}),
-        }),
-      });
-      toast.success("Đã cập nhật câu hỏi");
-      mutate();
-    } catch (e) {
-      toast.error("Lỗi cập nhật", { description: String(e) });
-    }
-  }
-
-  return (
-    <div className="space-y-4">
-      {/* Create */}
-      <div className="grid gap-2 md:grid-cols-3">
-        <div className="grid gap-1">
-          <Label>Nội dung</Label>
-          <Input
-            value={newText}
-            onChange={(e) => setNewText(e.target.value)}
-            placeholder="Câu hỏi…"
-          />
-        </div>
-        <div className="grid gap-1">
-          <Label>Competency (optional)</Label>
-          <Input
-            value={newCompetency}
-            onChange={(e) => setNewCompetency(e.target.value)}
-            placeholder="e.g., system_design"
-          />
-        </div>
-        <div className="flex items-end">
-          <Button
-            className="w-full"
-            onClick={createQuestion}
-          >
-            Tạo Question
-          </Button>
-        </div>
-      </div>
-
-      <Separator />
-
-      {/* Search */}
-      <div className="grid gap-2 md:grid-cols-3">
-        <div className="grid gap-1">
-          <Label>Tìm kiếm</Label>
-          <Input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="từ khoá…"
-          />
-        </div>
-        <div className="flex items-end">
-          <Button
-            variant="secondary"
-            className="w-full"
-            onClick={() => mutate()}
-          >
-            Refresh
-          </Button>
-        </div>
-      </div>
-
-      {/* List */}
-      <ScrollArea className="h-72 w-full rounded-md border p-2">
-        {isLoading ? (
-          "Đang tải…"
-        ) : (
-          <div className="space-y-2">
-            {(data ?? []).map((it: any) => (
-              <div
-                key={it.id}
-                className="flex flex-col gap-2 rounded-md border p-2"
-              >
-                <div className="text-muted-foreground text-sm">#{it.id}</div>
-                <div className="grid gap-2 md:grid-cols-3">
-                  <Input
-                    defaultValue={it.text}
-                    onBlur={(e) =>
-                      updateQuestion(
-                        it.id,
-                        e.target.value,
-                        it.competencyKey ?? undefined
-                      )
-                    }
-                  />
-                  <Input
-                    defaultValue={it.competencyKey ?? ""}
-                    onBlur={(e) =>
-                      updateQuestion(it.id, it.text, e.target.value)
-                    }
-                    placeholder="competency…"
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </ScrollArea>
-    </div>
-  );
-}
-
-function QuestionBanksPanel() {
-  const [title, setTitle] = React.useState("");
-  const [isActive, setIsActive] = React.useState(true);
-  const [createdById, setCreatedById] = React.useState<number>(1);
-  const [bankId, setBankId] = React.useState<number | "">("");
-
-  const [attachIds, setAttachIds] = React.useState<number[]>([]);
-  const { data: questions, mutate: mutateQ } = useSWR(
-    `${API_BASE}/questions`,
-    authFetcher
-  );
-
-  const { data: bankDetail, mutate: mutateBank } = useSWR(
-    () => (bankId ? `${API_BASE}/question-banks/${bankId}` : null),
-    authFetcher
-  );
-
-  async function createBank() {
-    if (!title.trim() || !createdById) {
-      toast.error("Nhập tiêu đề & createdById");
-      return;
-    }
-    try {
-      await authFetcher(`${API_BASE}/question-banks`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: title.trim(), isActive, createdById }),
-      });
-      toast.success("Đã tạo Question Bank");
-      setTitle("");
-    } catch (e) {
-      toast.error("Lỗi tạo bank", { description: String(e) });
-    }
-  }
-
-  async function attachToBank() {
-    if (!bankId || attachIds.length === 0) {
-      toast.error("Chọn bank và ít nhất 1 câu hỏi");
-      return;
-    }
-    try {
-      await authFetcher(`${API_BASE}/question-banks/${bankId}/questions`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          items: attachIds.map((id, i) => ({
-            questionId: id,
-            orderIndex: i + 1,
-          })),
-        }),
-      });
-      toast.success("Đã gắn câu hỏi vào bank");
-      setAttachIds([]);
-      mutateBank();
-    } catch (e) {
-      toast.error("Lỗi attach", { description: String(e) });
-    }
-  }
-
-  return (
-    <div className="space-y-6">
-      {/* Create bank */}
-      <div className="grid gap-2 md:grid-cols-4">
-        <div className="grid gap-1">
-          <Label>Tiêu đề Bank</Label>
-          <Input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="VD: General SWE Bank"
-          />
-        </div>
-        <div className="grid gap-1">
-          <Label>isActive</Label>
-          <div className="flex h-10 items-center gap-2 rounded-md border px-3">
-            <Checkbox
-              checked={isActive}
-              onCheckedChange={(v) => setIsActive(Boolean(v))}
-            />
-            <span>Kích hoạt</span>
-          </div>
-        </div>
-        <div className="grid gap-1">
-          <Label>createdById</Label>
-          <Input
-            type="number"
-            value={createdById}
-            onChange={(e) => setCreatedById(Number(e.target.value || 0))}
-          />
-        </div>
-        <div className="flex items-end">
-          <Button
-            className="w-full"
-            onClick={createBank}
-          >
-            Tạo Bank
-          </Button>
-        </div>
-      </div>
-
-      <Separator />
-
-      {/* View/Attach */}
-      <div className="grid gap-2 md:grid-cols-3">
-        <div className="grid gap-1">
-          <Label>Bank ID</Label>
-          <Input
-            value={bankId}
-            onChange={(e) =>
-              setBankId(e.target.value ? Number(e.target.value) : "")
-            }
-            placeholder="Nhập id bank để xem chi tiết"
-          />
-        </div>
-        <div className="flex items-end">
-          <Button
-            variant="secondary"
-            className="w-full"
-            onClick={() => bankId && mutateBank()}
-          >
-            Xem Bank
-          </Button>
-        </div>
-      </div>
-
-      <div className="grid gap-6 md:grid-cols-2">
-        {/* Question list (chọn để attach) */}
-        <div>
-          <div className="mb-2 text-sm font-medium">
-            Chọn câu hỏi để gắn vào bank
-          </div>
-          <ScrollArea className="h-64 w-full rounded-md border p-2">
-            <div className="space-y-2">
-              {(questions ?? []).map((q: any) => {
-                const checked = attachIds.includes(q.id);
-                return (
-                  <label
-                    key={q.id}
-                    className="flex items-start gap-2 rounded-md border p-2"
-                  >
-                    <Checkbox
-                      checked={checked}
-                      onCheckedChange={(v) => {
-                        const on = Boolean(v);
-                        setAttachIds((prev) =>
-                          on ? [...prev, q.id] : prev.filter((x) => x !== q.id)
-                        );
-                      }}
-                    />
-                    <div>
-                      <div className="text-sm font-medium">
-                        #{q.id} {q.text}
-                      </div>
-                      {q.competencyKey ? (
-                        <div className="text-muted-foreground text-xs">
-                          competency: {q.competencyKey}
-                        </div>
-                      ) : null}
-                    </div>
-                  </label>
-                );
-              })}
-            </div>
-          </ScrollArea>
-          <div className="mt-2">
-            <Button onClick={attachToBank}>Gắn vào Bank</Button>
-          </div>
-        </div>
-
-        {/* Bank detail */}
-        <div>
-          <div className="mb-2 text-sm font-medium">Bank Detail</div>
-          <div className="rounded-md border p-3">
-            {bankDetail ? (
-              <>
-                <div className="font-medium">
-                  {bankDetail.title} (#{bankDetail.id})
-                </div>
-                <div className="text-muted-foreground text-sm">
-                  createdById: {bankDetail.createdById}
-                </div>
-                <Separator className="my-2" />
-                <div className="mb-1 text-sm font-medium">Questions</div>
-                <ScrollArea className="h-56">
-                  <ul className="space-y-1 text-sm">
-                    {bankDetail.questions?.map((q: any) => (
-                      <li
-                        key={q.id}
-                        className="rounded border px-2 py-1"
-                      >
-                        #{q.id} {q.text}
-                      </li>
-                    ))}
-                  </ul>
-                </ScrollArea>
-              </>
-            ) : (
-              <div className="text-muted-foreground">Nhập Bank ID để xem</div>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function RubricsPanel() {
-  const [scaleMax, setScaleMax] = React.useState<number>(4);
-  const [stageType, setStageType] = React.useState<string>("TECH");
-  const [criteria, setCriteria] = React.useState<
-    { key: string; label: string; description?: string }[]
-  >([
-    { key: "problem_solving", label: "Problem Solving" },
-    { key: "system_design", label: "System Design" },
-  ]);
-
-  const [viewId, setViewId] = React.useState<number | "">("");
-  const { data: rubric, mutate } = useSWR(
-    () => (viewId ? `${API_BASE}/rubrics/${viewId}` : null),
-    authFetcher
-  );
-
-  function addCriterion() {
-    setCriteria((arr) => [...arr, { key: "", label: "" }]);
-  }
-
-  function updateCriterion(
-    i: number,
-    patch: Partial<{ key: string; label: string; description?: string }>
-  ) {
-    setCriteria((arr) =>
-      arr.map((c, idx) => (idx === i ? { ...c, ...patch } : c))
-    );
-  }
-
-  function removeCriterion(i: number) {
-    setCriteria((arr) => arr.filter((_, idx) => idx !== i));
-  }
-
-  async function createRubric() {
-    try {
-      await authFetcher(`${API_BASE}/rubrics`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          stageType, // BE dùng để đặt title mặc định
-          scaleMax, // mặc định 4 nếu không truyền
-          criteria, // list key/label/description
-        }),
-      });
-      toast.success("Đã tạo rubric");
-    } catch (e) {
-      toast.error("Lỗi tạo rubric", { description: String(e) });
-    }
-  }
-
-  async function updateRubric() {
-    if (!viewId) return;
-    try {
-      await authFetcher(`${API_BASE}/rubrics/${viewId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          scaleMax,
-          criteria, // replace-all
-        }),
-      });
-      toast.success("Đã cập nhật rubric");
-      mutate();
-    } catch (e) {
-      toast.error("Lỗi cập nhật rubric", { description: String(e) });
-    }
-  }
-
-  return (
-    <div className="space-y-6">
-      {/* Create */}
-      <div className="grid gap-2 md:grid-cols-4">
-        <div className="grid gap-1">
-          <Label>Stage Type (để đặt title)</Label>
-          <Input
-            value={stageType}
-            onChange={(e) => setStageType(e.target.value)}
-            placeholder="VD: TECH / MANAGER / HR…"
-          />
-        </div>
-        <div className="grid gap-1">
-          <Label>Scale Max</Label>
-          <Input
-            type="number"
-            min={2}
-            max={10}
-            value={scaleMax}
-            onChange={(e) => setScaleMax(Number(e.target.value || 4))}
-          />
-        </div>
-        <div className="flex items-end">
-          <Button
-            className="w-full"
-            onClick={createRubric}
-          >
-            Tạo Rubric
-          </Button>
-        </div>
-      </div>
-
-      {/* Criteria editor */}
-      <div className="rounded-md border p-3">
-        <div className="mb-2 text-sm font-medium">Criteria</div>
-        <div className="space-y-3">
-          {criteria.map((c, idx) => (
-            <div
-              key={idx}
-              className="grid gap-2 md:grid-cols-3"
-            >
-              <Input
-                placeholder="key"
-                value={c.key}
-                onChange={(e) => updateCriterion(idx, { key: e.target.value })}
-              />
-              <Input
-                placeholder="label"
-                value={c.label}
-                onChange={(e) =>
-                  updateCriterion(idx, { label: e.target.value })
-                }
-              />
-              <div className="flex gap-2">
-                <Input
-                  className="flex-1"
-                  placeholder="description (optional)"
-                  defaultValue={c.description ?? ""}
-                  onBlur={(e) =>
-                    updateCriterion(idx, {
-                      description: e.target.value || undefined,
-                    })
-                  }
-                />
-                <Button
-                  variant="destructive"
-                  onClick={() => removeCriterion(idx)}
-                >
-                  X
-                </Button>
-              </div>
-            </div>
-          ))}
-        </div>
-        <div className="mt-3">
-          <Button
-            variant="secondary"
-            onClick={addCriterion}
-          >
-            Thêm criterion
-          </Button>
-        </div>
-      </div>
-
-      <Separator />
-
-      {/* View / Update existing */}
-      <div className="grid gap-2 md:grid-cols-4">
-        <div className="grid gap-1">
-          <Label>Rubric ID</Label>
-          <Input
-            value={viewId}
-            onChange={(e) =>
-              setViewId(e.target.value ? Number(e.target.value) : "")
-            }
-            placeholder="Nhập id để xem"
-          />
-        </div>
-        <div className="flex items-end">
-          <Button
-            variant="secondary"
-            className="w-full"
-            onClick={() => viewId && mutate()}
-          >
-            Xem rubric
-          </Button>
-        </div>
-        <div className="flex items-end">
-          <Button
-            className="w-full"
-            onClick={updateRubric}
-          >
-            Cập nhật rubric
-          </Button>
-        </div>
-      </div>
-
-      {rubric ? (
-        <div className="rounded-md border p-3">
-          <div className="font-medium">
-            {rubric.title} (#{rubric.id})
-          </div>
-          <div className="text-muted-foreground text-sm">
-            scaleMax: {rubric.scaleMax}
-          </div>
-          <Separator className="my-2" />
-          <div className="mb-1 text-sm font-medium">Criteria (DB)</div>
-          <ul className="space-y-1 text-sm">
-            {rubric.criteria?.map((c: any) => (
-              <li
-                key={c.id}
-                className="rounded border px-2 py-1"
-              >
-                <span className="font-medium">{c.key}</span> — {c.label}
-                {c.description ? (
-                  <span className="text-muted-foreground">
-                    {" "}
-                    ({c.description})
-                  </span>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-function DateText({ value }: { value?: string | null }) {
-  if (!value) return <span>-</span>;
-  const d = new Date(value);
-  return <span title={d.toISOString()}>{d.toLocaleString()}</span>;
-}
-
-function copyText(t: string) {
-  navigator.clipboard
-    .writeText(t)
-    .then(() => toast.success("Đã copy vào clipboard"))
-    .catch(() => toast.error("Không thể copy"));
-}
-
-function downloadIcs(
-  filename: string,
-  start: string,
-  end: string,
-  title: string
-) {
-  // ICS cơ bản, timezone dùng UTC ISO (BE lưu timezone trong record nếu cần hiển thị riêng)
-  const ics = [
-    "BEGIN:VCALENDAR",
-    "VERSION:2.0",
-    "PRODID:-//Interview//Admin//EN",
-    "BEGIN:VEVENT",
-    `DTSTART:${new Date(start).toISOString().replace(/[-:]/g, "").replace(".000Z", "Z")}`,
-    `DTEND:${new Date(end).toISOString().replace(/[-:]/g, "").replace(".000Z", "Z")}`,
-    `SUMMARY:${title}`,
-    "END:VEVENT",
-    "END:VCALENDAR",
-  ].join("\r\n");
-  const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `${filename}.ics`;
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
-/* =====================
-   Data hooks
-===================== */
-function useApplications(page = 1, limit = 50, companyId?: number) {
-  const url =
-    typeof companyId === "number"
-      ? `${API_BASE}/applications/my?page=${page}&limit=${limit}&companyId=${companyId}`
-      : null;
-  return useSWR<{ items: ApplicationSummary[]; page: number; limit: number }>(
-    url,
-    authFetcher
-  );
-}
-
-function useStatus(jobPostId: number | null) {
-  return useSWR<ApplicationStatus>(
-    jobPostId ? `${API_BASE}/applications/${jobPostId}/status` : null,
-    authFetcher
-  );
-}
-
-function useInterviews(jobPostId: number | null) {
-  const url = jobPostId
-    ? `${API_BASE}/interview?jobPostId=${jobPostId}&page=1&pageSize=20`
-    : null;
-  return useSWR<Interview[]>(url, authFetcher);
-}
-
-function useFeedbackList(ivId: number | null) {
-  const url = ivId ? `${API_BASE}/interview/${ivId}/feedback` : null;
-  return useSWR<InterviewFeedback[]>(url, authFetcher);
-}
-
-/* =====================
-   Main Component
-===================== */
-export default function ApplicationsAdmin() {
+function ApplicationsAdminInner() {
   const router = useRouter();
   const sp = useSearchParams();
 
@@ -1133,7 +138,9 @@ export default function ApplicationsAdmin() {
       setCompanyId(n);
       try {
         localStorage.setItem("companyId", String(n));
-      } catch {}
+      } catch {
+        /* empty */
+      }
       return;
     }
     try {
@@ -1210,22 +217,36 @@ export default function ApplicationsAdmin() {
     submit: true,
   });
 
-  // Propose slots UI (nằm trong Drawer > Interviews)
+  // Assessment dialog (Question Bank / Questions / Rubric / Test)
+  const [assessmentDlg, setAssessmentDlg] = useState<{
+    open: boolean;
+    jobPostId: number | null;
+  }>({ open: false, jobPostId: null });
+
+  // Offer dialog
+  const [offerDlg, setOfferDlg] = useState<{
+    open: boolean;
+    jobPostId: number | null;
+    toEmail: string;
+    subject: string;
+    body: string;
+  }>({
+    open: false,
+    jobPostId: null,
+    toEmail: "",
+    subject: "",
+    body: "",
+  });
+
+  // Propose slots UI (theo interview)
   const [proposedStart, setProposedStart] = useState("");
   const [proposedEnd, setProposedEnd] = useState("");
   const [proposedForIv, setProposedForIv] = useState<number | null>(null);
-  // NEW: refs cho container cuộn và đích "Phỏng vấn"
-  const drawerBodyRef = useRef<HTMLDivElement | null>(null);
-  const interviewsRef = useRef<HTMLDivElement | null>(null);
 
-  // NEW: cuộn chính xác container của Drawer
-  const scrollToInterviews = () => {
-    const c = drawerBodyRef.current;
-    const t = interviewsRef.current;
-    if (!c || !t) return;
-    const top = t.offsetTop - c.offsetTop - 16; // 16px margin để không bị che
-    c.scrollTo({ top, behavior: "smooth" });
-  };
+  // stage đang chọn trong timeline (chi tiết + phỏng vấn + actions)
+  const [selectedStageIndex, setSelectedStageIndex] = useState<number | null>(
+    null
+  );
 
   const list = data?.items ?? [];
 
@@ -1280,21 +301,111 @@ export default function ApplicationsAdmin() {
   const { data: interviews, mutate: mutateInterviews } =
     useInterviews(drawerId);
 
+  const currentApp = useMemo(
+    () =>
+      drawerId !== null
+        ? (list.find((it) => it.jobPostId === drawerId) ?? null)
+        : null,
+    [list, drawerId]
+  );
+
+  // auto-select stage cuối cùng khi mở/refresh status
+  useEffect(() => {
+    if (statusData?.stages?.length) {
+      setSelectedStageIndex(statusData.stages.length - 1);
+    } else {
+      setSelectedStageIndex(null);
+    }
+  }, [statusData?.stages?.length]);
+
+  const candidateId =
+    statusData?.candidate?.id ?? currentApp?.candidate?.id ?? undefined;
+
+  const { data: assessmentResult, isLoading: loadingAssessment } =
+    useAssessmentResult(drawerId ?? undefined, candidateId);
+
+  const [scoreInput, setScoreInput] = React.useState<string>("");
+  const [commentInput, setCommentInput] = React.useState<string>("");
+
+  const reviewMutation = useReviewAssessment(
+    drawerId as number,
+    candidateId as number
+  );
+
+  const resetMutation = useResetAssessmentTestForCandidate(
+    drawerId as number,
+    candidateId as number
+  );
+
+  const handleResetAssessment = async () => {
+    const ok = confirm(
+      "Reset bài Assessment của ứng viên này? Kết quả và bài làm sẽ bị xoá."
+    );
+    if (!ok) return;
+
+    try {
+      await resetMutation.mutateAsync();
+      alert("Đã reset Assessment Test cho ứng viên.");
+    } catch (e) {
+      console.error(e);
+      alert("Reset thất bại, vui lòng thử lại.");
+    }
+  };
+
+  const questionTextMap = useMemo(() => {
+    const t = assessmentResult?.assessmentTest;
+    if (!t) return new Map<string, string>();
+
+    // ưu tiên questionMap nếu có
+    if (t.questionMap) {
+      return new Map(
+        Object.entries(t.questionMap).map(([id, text]) => [String(id), text])
+      );
+    }
+
+    // fallback từ interviews[]
+    if (t.questions?.length) {
+      return new Map(t.questions.map((q) => [String(q.id), q.text]));
+    }
+
+    return new Map<string, string>();
+  }, [assessmentResult?.assessmentTest]);
+
   /* =============== Mutations =============== */
+
+  async function sendOfferEmail(
+    jobPostId: number,
+    payload: { to: string; subject: string; body: string }
+  ) {
+    await authFetcher(`${API_BASE}/applications/${jobPostId}/offer/send`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  }
+
   async function patchStage(jobPostId: number, stage: Stage, noteOpt?: string) {
     await authFetcher(`${API_BASE}/applications/${jobPostId}/stage`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ stage, note: noteOpt }),
     });
-    toast.success("Stage updated", {
-      description: `${STAGE_LABEL[stage]} applied.`,
-    });
+
     setStageDialog({ open: false, jobPostId: null, stage: null });
     setNote("");
     mutate();
 
-    // Nếu là stage phỏng vấn, mở dialog schedule cho interview PLANNING do BE vừa tạo
+    // Nếu Drawer đang mở đúng application này thì reload interviews
+    if (drawerId === jobPostId) {
+      mutateInterviews();
+    }
+
+    // Đảm bảo Drawer mở đúng application này
+    setDrawerId(jobPostId);
+
+    let handled = false;
+
+    // 1. Các stage phỏng vấn → mở dialog Schedule và show toast hướng dẫn
     if (
       stage === "screening" ||
       stage === "interview_tech" ||
@@ -1312,22 +423,88 @@ export default function ApplicationsAdmin() {
           `${API_BASE}/interview?jobPostId=${jobPostId}&stage=${ivStage}&page=1&pageSize=5`
         );
         const target = listIv.find((x) => x.status === "PLANNING") ?? listIv[0];
+
         if (target) {
-          setScheduleDlg({
+          setScheduleDlg((prev) => ({
+            ...prev,
             open: true,
             jobPostId,
             ivId: target.id,
             start: "",
             end: "",
-            provider: "GOOGLE_MEET",
+            provider:
+              (target.meetingProvider as any) ?? prev.provider ?? "GOOGLE_MEET",
             createEvent: true,
+          }));
+          toast("Tiếp theo: hẹn lịch phỏng vấn", {
+            description:
+              "Chọn thời gian và lưu lại để gửi link meeting cho ứng viên.",
+          });
+        } else {
+          toast("Chưa có interview cho stage này", {
+            description:
+              "Hãy tạo interview ở backend rồi quay lại để schedule.",
           });
         }
-      } catch {
-        // ignore
+        handled = true;
+      } catch (e) {
+        toast.error("Không lấy được danh sách interview", {
+          description: String(e),
+        });
+        handled = true;
       } finally {
         mutateInterviews();
       }
+    }
+
+    // 2. Assessment Test → mở dialog Questions/Bank/Rubric/Test
+    if (stage === "assessment") {
+      setAssessmentDlg({ open: true, jobPostId });
+      toast("Tiếp theo: tạo Assessment Test", {
+        description:
+          "Dialog vừa mở sẽ giúp bạn tạo Question Bank, Questions, Rubric và bài test cho ứng viên.",
+      });
+      handled = true;
+    }
+
+    // 3. Offer Extended → mở dialog gửi offer email
+    if (stage === "offer_extended") {
+      const candidateEmail =
+        statusData?.candidate?.email ?? currentApp?.candidate?.email ?? "";
+      const jobTitle = statusData?.job?.title ?? currentApp?.job?.title ?? "";
+      const candidateName =
+        statusData?.candidate?.displayName ??
+        currentApp?.candidate?.displayName ??
+        "";
+
+      setOfferDlg({
+        open: true,
+        jobPostId,
+        toEmail: candidateEmail,
+        subject: jobTitle
+          ? `Offer cho vị trí ${jobTitle}`
+          : "Thư mời nhận việc",
+        body:
+          `Chào bạn ${candidateName || ""},\n\n` +
+          `Chúng tôi rất vui được gửi đến bạn offer cho vị trí ${
+            jobTitle || "ứng tuyển"
+          }.\n\n` +
+          `Vui lòng phản hồi email này để xác nhận đồng ý hoặc trao đổi thêm nếu bạn có câu hỏi.\n\n` +
+          `Trân trọng,\nHR`,
+      });
+
+      toast("Tiếp theo: gửi Offer cho ứng viên", {
+        description:
+          "Soạn email và gửi cho ứng viên. Sau khi ứng viên đồng ý, hãy cập nhật stage sang Offer Accepted.",
+      });
+      handled = true;
+    }
+
+    // 4. Các stage khác → toast chung
+    if (!handled) {
+      toast.success("Stage updated", {
+        description: `${STAGE_LABEL[stage]} applied.`,
+      });
     }
   }
 
@@ -1378,7 +555,6 @@ export default function ApplicationsAdmin() {
   async function openKit(ivId: number) {
     const token = getAccessToken?.() ?? "";
     try {
-      // Thử GET /interview/:id/kit → có thể trả JSON { url } hoặc trực tiếp file (pdf/html)
       const res = await fetch(`${API_BASE}/interview/${ivId}/kit`, {
         method: "GET",
         credentials: "include",
@@ -1393,7 +569,6 @@ export default function ApplicationsAdmin() {
           return;
         }
       }
-      // blob fallback
       const blob = await res.blob();
       const objectUrl = URL.createObjectURL(blob);
       window.open(objectUrl, "_blank");
@@ -1497,7 +672,7 @@ export default function ApplicationsAdmin() {
     );
     if (triedIv) return;
 
-    // Fallback: theo application/jobPost nếu BE map sang anonymize util
+    // Fallback: theo application/jobPost
     if (fallbackJobPostId) {
       const triedJp = await tryOpen(
         `${API_BASE}/applications/${fallbackJobPostId}/cv?anonymize=1`
@@ -1511,15 +686,17 @@ export default function ApplicationsAdmin() {
   /* ===================== RENDER ===================== */
   if (typeof companyId === "undefined") {
     return (
-      <div className="p-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>Applications Admin</CardTitle>
-            <CardDescription>Đang kiểm tra công ty…</CardDescription>
-          </CardHeader>
-          <CardContent>Vui lòng đợi hoặc chọn công ty của bạn.</CardContent>
-        </Card>
-      </div>
+      <QueryClientProvider client={queryClient}>
+        <div className="p-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Applications Admin</CardTitle>
+              <CardDescription>Đang kiểm tra công ty…</CardDescription>
+            </CardHeader>
+            <CardContent>Vui lòng đợi hoặc chọn công ty của bạn.</CardContent>
+          </Card>
+        </div>
+      </QueryClientProvider>
     );
   }
 
@@ -1679,7 +856,7 @@ export default function ApplicationsAdmin() {
           <CardHeader>
             <CardTitle>Danh sách Applications</CardTitle>
             <CardDescription>
-              Chi tiết các đơn và thao tác nhanh
+              Mỗi đơn thao tác chi tiết qua nút Timeline.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -1728,51 +905,13 @@ export default function ApplicationsAdmin() {
                         <DateText value={it.appliedAt} />
                       </TableCell>
                       <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
-                          <Button
-                            size="sm"
-                            variant="secondary"
-                            onClick={() => setDrawerId(it.jobPostId)}
-                          >
-                            <Eye className="mr-1 h-4 w-4" /> Timeline
-                          </Button>
-                          <Button
-                            size="sm"
-                            onClick={() =>
-                              setStageDialog({
-                                open: true,
-                                jobPostId: it.jobPostId,
-                                stage: it.latestStage,
-                              })
-                            }
-                          >
-                            <History className="mr-1 h-4 w-4" /> Update Stage
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => openCv(it.jobPostId)}
-                          >
-                            <FileText className="mr-1 h-4 w-4" /> CV
-                          </Button>
-                          {it.latestStage !== "withdrawn" ? (
-                            <Button
-                              size="sm"
-                              variant="destructive"
-                              onClick={() => withdraw(it.jobPostId)}
-                            >
-                              <XCircle className="mr-1 h-4 w-4" /> Withdraw
-                            </Button>
-                          ) : (
-                            <Button
-                              size="sm"
-                              variant="secondary"
-                              onClick={() => resetApplied(it.jobPostId)}
-                            >
-                              <RefreshCcw className="mr-1 h-4 w-4" /> Reopen
-                            </Button>
-                          )}
-                        </div>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => setDrawerId(it.jobPostId)}
+                        >
+                          <Eye className="mr-1 h-4 w-4" /> Timeline
+                        </Button>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -1786,13 +925,20 @@ export default function ApplicationsAdmin() {
       {/* Stage Update Dialog */}
       <Dialog
         open={stageDialog.open}
-        onOpenChange={(open) => setStageDialog((s) => ({ ...s, open }))}
+        onOpenChange={(open) =>
+          setStageDialog((s) => ({
+            ...s,
+            open,
+            ...(open ? {} : { stage: null }),
+          }))
+        }
       >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Cập nhật Stage</DialogTitle>
             <DialogDescription>
-              Chọn stage mới cho application.
+              Chọn stage mới cho application. Sau khi lưu sẽ mở các bước tiếp
+              theo (Schedule / Assessment / Offer) tương ứng.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-2">
@@ -1857,74 +1003,29 @@ export default function ApplicationsAdmin() {
         </DialogContent>
       </Dialog>
 
-      {/* Timeline + Interviews Drawer */}
+      {/* Timeline + Details Drawer */}
       <Drawer
         open={drawerId !== null}
         onOpenChange={(o) => !o && setDrawerId(null)}
       >
         <DrawerContent>
-          {/* NEW: Container cuộn riêng cho nội dung Drawer */}
-          <div
-            ref={drawerBodyRef}
-            className="max-h-[90svh] overflow-y-auto"
-          >
+          <div className="max-h-[90svh] overflow-y-auto">
             <DrawerHeader>
-              <DrawerTitle>Application #{drawerId}</DrawerTitle>
+              <DrawerTitle>
+                {currentApp?.candidate?.displayName
+                  ? `${currentApp.candidate.displayName} — ${
+                      currentApp.job?.title ?? "Application"
+                    }`
+                  : `Application #${drawerId}`}
+              </DrawerTitle>
               <DrawerDescription>
-                Timeline + quản lý phỏng vấn cho đơn này
+                Timeline stage + chi tiết phỏng vấn + offer cho đơn này.
               </DrawerDescription>
-              <div className="mt-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={scrollToInterviews}
-                >
-                  Đi đến phần Phỏng vấn
-                </Button>
-              </div>
             </DrawerHeader>
 
             <div className="grid grid-cols-1 gap-6 px-6 pb-6 lg:grid-cols-3">
-              {/* Left: timeline */}
-              <Card className="lg:col-span-2">
-                <CardHeader>
-                  <CardTitle>Tiến trình</CardTitle>
-                  <CardDescription>
-                    Các mốc stage theo thời gian
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="relative">
-                    <div className="bg-muted absolute bottom-0 left-3 top-0 w-0.5" />
-                    <div className="space-y-4">
-                      <AnimatePresence>
-                        {statusData?.stages?.map((s) => (
-                          <motion.div
-                            key={`${s.stage}-${s.sequence}-${s.enteredAt}`}
-                            initial={{ opacity: 0, x: -10 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            exit={{ opacity: 0, x: -10 }}
-                            className="relative pl-10"
-                          >
-                            <div className="bg-background absolute left-0 top-2 flex h-6 w-6 items-center justify-center rounded-full border">
-                              <ChevronRight className="h-4 w-4" />
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <StageBadge stage={s.stage} />
-                              <span className="text-muted-foreground text-sm">
-                                <DateText value={s.enteredAt} />
-                              </span>
-                            </div>
-                          </motion.div>
-                        ))}
-                      </AnimatePresence>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Right: meta */}
-              <Card>
+              {/* LEFT: Candidate info + actions chung */}
+              <Card className="lg:col-span-1">
                 <CardHeader>
                   <CardTitle>Thông tin</CardTitle>
                   <CardDescription>Tóm tắt ứng viên & JD</CardDescription>
@@ -1940,8 +1041,15 @@ export default function ApplicationsAdmin() {
                     <div className="text-muted-foreground text-sm">
                       {statusData?.candidate?.email}
                     </div>
+                    {statusData?.candidate?.phoneNumber ? (
+                      <div className="text-muted-foreground text-sm">
+                        {statusData.candidate.phoneNumber}
+                      </div>
+                    ) : null}
                   </div>
+
                   <Separator />
+
                   <div>
                     <div className="text-muted-foreground text-sm">Công ty</div>
                     <div className="font-medium">
@@ -1962,362 +1070,912 @@ export default function ApplicationsAdmin() {
                       {statusData?.job?.post?.status ?? "—"}
                     </div>
                   </div>
+
                   <Separator />
-                  <div className="flex gap-2">
+
+                  <div>
+                    <div className="text-muted-foreground text-sm">
+                      Stage hiện tại
+                    </div>
+                    <div className="mt-1 flex flex-wrap items-center gap-2">
+                      {currentApp ? (
+                        <StageBadge stage={currentApp.latestStage} />
+                      ) : (
+                        <span>-</span>
+                      )}
+                      {currentApp?.appliedAt ? (
+                        <span className="text-muted-foreground text-xs">
+                          Applied: <DateText value={currentApp.appliedAt} />
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+
+                  <Separator />
+
+                  <div className="flex flex-wrap gap-2">
                     <Button
                       variant="secondary"
-                      onClick={() => drawerId && openCv(drawerId!)}
+                      onClick={() => drawerId && openCv(drawerId)}
                     >
                       <FileText className="mr-2 h-4 w-4" /> Xem CV
                     </Button>
+
+                    {currentApp ? (
+                      currentApp.latestStage !== "withdrawn" ? (
+                        <Button
+                          variant="destructive"
+                          onClick={() => withdraw(currentApp.jobPostId)}
+                        >
+                          <XCircle className="mr-2 h-4 w-4" /> Withdraw
+                        </Button>
+                      ) : (
+                        <Button
+                          variant="secondary"
+                          onClick={() => resetApplied(currentApp.jobPostId)}
+                        >
+                          <RefreshCcw className="mr-2 h-4 w-4" /> Reopen
+                        </Button>
+                      )
+                    ) : null}
                   </div>
                 </CardContent>
               </Card>
-            </div>
 
-            {/* Interviews block */}
-            <div
-              id="interviews"
-              ref={interviewsRef}
-              className="scroll-mt-24 px-6 pb-6"
-            >
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <CalendarPlus2 className="h-5 w-5" />
-                    Phỏng vấn
-                  </CardTitle>
-                  <CardDescription>
-                    Schedule • Notes • Feedback • Consent • Propose slots •
-                    Integrations • Kit • Queue • Utils
-                  </CardDescription>
+              {/* RIGHT: Timeline + stage detail (phỏng vấn / assessment / offer) */}
+              <Card className="lg:col-span-2">
+                <CardHeader className="flex flex-row items-center justify-between gap-2">
+                  <div>
+                    <CardTitle>Tiến trình</CardTitle>
+                    <CardDescription>
+                      Các mốc stage theo thời gian (click để xem chi tiết +
+                      phỏng vấn).
+                    </CardDescription>
+                  </div>
+                  <Button
+                    size="sm"
+                    onClick={() =>
+                      setStageDialog({
+                        open: true,
+                        jobPostId: drawerId,
+                        stage: currentApp?.latestStage ?? null,
+                      })
+                    }
+                  >
+                    <History className="mr-1 h-4 w-4" /> Update Stage
+                  </Button>
                 </CardHeader>
-                <CardContent className="space-y-6">
-                  {!interviews?.length && (
-                    <div className="text-muted-foreground">
-                      Chưa có record phỏng vấn cho application này.
-                    </div>
-                  )}
-
-                  {interviews?.map((iv) => (
-                    <div
-                      key={iv.id}
-                      className="rounded-2xl border p-4"
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div className="flex flex-col">
-                          <div className="font-semibold">
-                            #{iv.id} — {iv.stageType} ({iv.status})
-                          </div>
-                          <div className="text-muted-foreground text-sm">
-                            {iv.meetingProvider ?? "—"}{" "}
-                            {iv.meetingLink ? (
-                              <>
-                                •{" "}
-                                <a
-                                  className="underline"
-                                  href={iv.meetingLink}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                >
-                                  Join
-                                </a>
-                              </>
-                            ) : null}
-                          </div>
-                          <div className="text-sm">
-                            <DateText value={iv.scheduledStart ?? null} /> →{" "}
-                            <DateText value={iv.scheduledEnd ?? null} /> (
-                            {iv.timezone ?? "UTC"})
-                          </div>
-                          {/* Assignments (panel) */}
-                          {iv.assignments?.length ? (
-                            <div className="mt-2 text-sm">
-                              <span className="font-medium">Panel:</span>{" "}
-                              {iv.assignments
-                                .map(
-                                  (a) =>
-                                    `${a.role}#${a.interviewerId}${a.required ? "*" : ""}`
-                                )
-                                .join(", ")}
+                <CardContent>
+                  <div className="relative">
+                    <div className="bg-muted absolute bottom-0 left-3 top-0 w-0.5" />
+                    <div className="space-y-4">
+                      <AnimatePresence>
+                        {statusData?.stages?.map((s, idx) => (
+                          <motion.div
+                            key={`${s.stage}-${s.sequence}-${s.enteredAt}`}
+                            initial={{ opacity: 0, x: -10 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            exit={{ opacity: 0, x: -10 }}
+                            whileHover={{ scale: 1.01 }}
+                            onClick={() => setSelectedStageIndex(idx)}
+                            className={`bg-background/60 relative cursor-pointer rounded-lg border p-2 pl-10 transition ${
+                              selectedStageIndex === idx
+                                ? "border-primary shadow-sm"
+                                : "border-border"
+                            }`}
+                          >
+                            <div className="bg-background absolute left-0 top-4 flex h-6 w-6 items-center justify-center rounded-full border">
+                              <ChevronRight className="h-4 w-4" />
                             </div>
-                          ) : null}
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Button
-                            size="sm"
-                            onClick={() =>
-                              setScheduleDlg((s) => ({
-                                ...s,
-                                open: true,
-                                ivId: iv.id,
-                                jobPostId: drawerId,
-                                start: "",
-                                end: "",
-                                provider:
-                                  (iv.meetingProvider as any) ?? "GOOGLE_MEET",
-                              }))
-                            }
-                          >
-                            <CalendarPlus2 className="mr-2 h-4 w-4" />
-                            Schedule
-                          </Button>
-
-                          <Button
-                            size="sm"
-                            variant="secondary"
-                            onClick={() =>
-                              setNoteDlg({
-                                open: true,
-                                ivId: iv.id,
-                                content: "",
-                                visibility: "TEAM",
-                              })
-                            }
-                          >
-                            <NotebookPen className="mr-2 h-4 w-4" />
-                            Note
-                          </Button>
-
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() =>
-                              setFbDlg({
-                                open: true,
-                                ivId: iv.id,
-                                overall: undefined,
-                                ratingsText:
-                                  '{"problem_solving":3,"system_design":3}',
-                                reasons: "",
-                                recommendation: undefined,
-                                submit: true,
-                              })
-                            }
-                          >
-                            <MessagesSquare className="mr-2 h-4 w-4" />
-                            Feedback
-                          </Button>
-
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={async () => {
-                              try {
-                                // Demo toggle nhanh: nếu có meetingLink coi như đang bật → tắt; ngược lại bật
-                                const now = !!iv.meetingLink;
-                                await toggleConsent(iv.id, !now);
-                                toast.success(
-                                  now
-                                    ? "Đã huỷ consent recording"
-                                    : "Đã bật consent recording"
-                                );
-                              } catch (e) {
-                                toast.error("Consent lỗi", {
-                                  description: String(e),
-                                });
-                              }
-                            }}
-                          >
-                            <ShieldCheck className="mr-2 h-4 w-4" />
-                            Toggle Consent (ghi âm)
-                          </Button>
-                        </div>
-                      </div>
-
-                      {/* Propose slots */}
-                      <div className="mt-4 grid gap-3 md:grid-cols-3">
-                        {/*<div className="grid gap-1">*/}
-                        {/*  <Label>Start</Label>*/}
-                        {/*  <Input*/}
-                        {/*    type="datetime-local"*/}
-                        {/*    value={proposedForIv === iv.id ? proposedStart : ""}*/}
-                        {/*    onChange={(e) => {*/}
-                        {/*      setProposedForIv(iv.id);*/}
-                        {/*      setProposedStart(e.target.value);*/}
-                        {/*    }}*/}
-                        {/*  />*/}
-                        {/*</div>*/}
-                        <div className="grid gap-1">
-                          <Label>Start</Label>
-                          <DateTimePicker
-                            valueISO={
-                              proposedForIv === iv.id
-                                ? proposedStart
-                                : undefined
-                            }
-                            onChangeISO={(iso) => {
-                              setProposedForIv(iv.id);
-                              setProposedStart(iso);
-                            }}
-                          />
-                        </div>
-                        {/*<div className="grid gap-1">*/}
-                        {/*  <Label>End</Label>*/}
-                        {/*  <Input*/}
-                        {/*    type="datetime-local"*/}
-                        {/*    value={proposedForIv === iv.id ? proposedEnd : ""}*/}
-                        {/*    onChange={(e) => {*/}
-                        {/*      setProposedForIv(iv.id);*/}
-                        {/*      setProposedEnd(e.target.value);*/}
-                        {/*    }}*/}
-                        {/*  />*/}
-                        {/*</div>*/}
-                        <div className="grid gap-1">
-                          <Label>End</Label>
-                          <DateTimePicker
-                            valueISO={
-                              proposedForIv === iv.id ? proposedEnd : undefined
-                            }
-                            onChangeISO={(iso) => {
-                              setProposedForIv(iv.id);
-                              setProposedEnd(iso);
-                            }}
-                          />
-                        </div>
-                        <div className="flex items-end">
-                          <Button
-                            className="w-full"
-                            variant="secondary"
-                            onClick={async () => {
-                              const sid =
-                                proposedForIv === iv.id ? proposedStart : "";
-                              const eid =
-                                proposedForIv === iv.id ? proposedEnd : "";
-                              if (!sid || !eid) {
-                                toast.error("Chọn thời gian hợp lệ");
-                                return;
-                              }
-                              try {
-                                await proposeSlots(iv.id, [
-                                  {
-                                    start: new Date(sid).toISOString(),
-                                    end: new Date(eid).toISOString(),
-                                  },
-                                ]);
-                                toast.success("Đã gửi đề xuất khung giờ");
-                                setProposedStart("");
-                                setProposedEnd("");
-                                setProposedForIv(null);
-                              } catch (e) {
-                                toast.error("Propose slots lỗi", {
-                                  description: String(e),
-                                });
-                              }
-                            }}
-                          >
-                            <SendHorizonal className="mr-2 h-4 w-4" />
-                            Propose
-                          </Button>
-                        </div>
-                      </div>
-
-                      {/* Integrations • Kit • Queue • Utils */}
-                      <Separator className="my-4" />
-                      <div className="grid gap-2 md:grid-cols-2 lg:grid-cols-3">
-                        <div className="flex items-center gap-2">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                              if (iv.calendarEventId)
-                                copyText(iv.calendarEventId);
-                              else
-                                toast("Chưa có calendarEventId", {
-                                  icon: <AlertTriangle className="h-4 w-4" />,
-                                });
-                            }}
-                          >
-                            <Copy className="mr-2 h-4 w-4" /> Copy Event ID
-                          </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                              if (iv.meetingLink) copyText(iv.meetingLink);
-                              else
-                                toast("Chưa có meeting link", {
-                                  icon: <AlertTriangle className="h-4 w-4" />,
-                                });
-                            }}
-                          >
-                            <ExternalLink className="mr-2 h-4 w-4" /> Copy Join
-                            Link
-                          </Button>
-                        </div>
-
-                        <div className="flex items-center gap-2">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                              if (iv.scheduledStart && iv.scheduledEnd) {
-                                downloadIcs(
-                                  `interview-${iv.id}`,
-                                  iv.scheduledStart,
-                                  iv.scheduledEnd,
-                                  `Interview #${iv.id} (${iv.stageType})`
-                                );
-                              } else {
-                                toast("Chưa có thời gian để tạo ICS", {
-                                  icon: <AlertTriangle className="h-4 w-4" />,
-                                });
-                              }
-                            }}
-                          >
-                            <Download className="mr-2 h-4 w-4" /> Tải ICS
-                          </Button>
-
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => openAnonymizedCv(iv, drawerId)}
-                          >
-                            <FileText className="mr-2 h-4 w-4" /> CV ẩn danh
-                          </Button>
-                        </div>
-
-                        <div className="flex items-center gap-2">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => openKit(iv.id)}
-                          >
-                            <ExternalLink className="mr-2 h-4 w-4" /> Open Kit
-                          </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => refreshKit(iv.id)}
-                          >
-                            <RefreshCcw className="mr-2 h-4 w-4" /> Refresh Kit
-                          </Button>
-                        </div>
-
-                        <div className="flex items-center gap-2">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => resendReminders(iv.id)}
-                          >
-                            <SendHorizonal className="mr-2 h-4 w-4" /> Resend
-                            Reminders
-                          </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => nudgeFeedback(iv.id)}
-                          >
-                            <MessagesSquare className="mr-2 h-4 w-4" /> Nudge
-                            Feedback
-                          </Button>
-                        </div>
-                      </div>
-
-                      {/* Feedback list (đọc từ API) */}
-                      <FeedbackList ivId={iv.id} />
+                            <div className="flex flex-wrap items-center gap-2">
+                              <StageBadge stage={s.stage} />
+                              <span className="text-muted-foreground text-xs">
+                                Entered: <DateText value={s.enteredAt} />
+                              </span>
+                              {s.exitedAt ? (
+                                <span className="text-muted-foreground text-xs">
+                                  • Exited: <DateText value={s.exitedAt} />
+                                </span>
+                              ) : null}
+                              <span className="text-muted-foreground text-xs">
+                                • Seq #{s.sequence}
+                              </span>
+                            </div>
+                          </motion.div>
+                        ))}
+                      </AnimatePresence>
                     </div>
-                  ))}
+                  </div>
+
+                  {/* Panel chi tiết stage + phỏng vấn / assessment / offer */}
+                  {selectedStageIndex !== null &&
+                    statusData?.stages?.[selectedStageIndex] && (
+                      <div className="bg-muted/40 mt-4 rounded-lg border p-3 text-sm">
+                        {(() => {
+                          const s = statusData.stages[selectedStageIndex!];
+                          const ivStageTypes = STAGE_TO_IV_STAGE[s.stage] ?? [];
+                          const ivsForStage =
+                            ivStageTypes.length && interviews
+                              ? interviews.filter((iv) =>
+                                  ivStageTypes.includes(iv.stageType)
+                                )
+                              : [];
+
+                          return (
+                            <>
+                              <div className="text-muted-foreground mb-1 text-xs font-semibold uppercase">
+                                Chi tiết stage
+                              </div>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <StageBadge stage={s.stage} />
+                                <span className="text-muted-foreground text-xs">
+                                  Sequence #{s.sequence}
+                                </span>
+                              </div>
+                              <div className="text-muted-foreground mt-1 text-xs">
+                                Entered: <DateText value={s.enteredAt} />
+                                {s.exitedAt ? (
+                                  <>
+                                    {" "}
+                                    • Exited: <DateText value={s.exitedAt} />
+                                  </>
+                                ) : null}
+                              </div>
+
+                              {/* Copy ngắn mô tả flow cho từng stage */}
+                              <div className="text-muted-foreground mt-2 text-xs">
+                                {s.stage === "screening" &&
+                                  "Stage Screening: hẹn lịch phỏng vấn sơ bộ, sau đó ghi chú và feedback."}
+                                {s.stage === "assessment" &&
+                                  "Stage Assessment: tạo question bank, interviews, rubric và bài test cho ứng viên."}
+                                {s.stage === "interview_tech" &&
+                                  "Stage Tech Interview: hẹn lịch / tạo bài test kỹ thuật, ghi chú và feedback."}
+                                {s.stage === "interview_manager" &&
+                                  "Stage Manager Interview: hẹn lịch / test, sau đó note & feedback."}
+                                {s.stage === "offer_extended" &&
+                                  "Stage Offer Extended: gửi email offer cho ứng viên và chờ phản hồi."}
+                              </div>
+
+                              {/* Interview details embedded vào chi tiết stage */}
+                              {ivStageTypes.length > 0 && (
+                                <>
+                                  <Separator className="my-3" />
+                                  <div className="text-xs font-semibold">
+                                    Phỏng vấn cho stage này
+                                  </div>
+                                  {!ivsForStage.length && (
+                                    <div className="text-muted-foreground mt-1 text-xs">
+                                      Chưa có record phỏng vấn cho stage này.
+                                      Sau khi backend tạo interview, bạn có thể
+                                      schedule tại đây.
+                                    </div>
+                                  )}
+                                  <div className="mt-3 space-y-4">
+                                    {ivsForStage.map((iv) => (
+                                      <div
+                                        key={iv.id}
+                                        className="rounded-2xl border p-3"
+                                      >
+                                        <div className="flex flex-wrap items-start justify-between gap-3">
+                                          <div className="flex flex-col">
+                                            <div className="font-semibold">
+                                              #{iv.id} — {iv.stageType} (
+                                              {iv.status})
+                                            </div>
+                                            <div className="text-muted-foreground text-sm">
+                                              {iv.meetingProvider ?? "—"}{" "}
+                                              {iv.meetingLink ? (
+                                                <>
+                                                  •{" "}
+                                                  <a
+                                                    className="underline"
+                                                    href={iv.meetingLink}
+                                                    target="_blank"
+                                                    rel="noreferrer"
+                                                  >
+                                                    Join
+                                                  </a>
+                                                </>
+                                              ) : null}
+                                            </div>
+                                            <div className="text-sm">
+                                              <DateText
+                                                value={
+                                                  iv.scheduledStart ?? null
+                                                }
+                                              />{" "}
+                                              →{" "}
+                                              <DateText
+                                                value={iv.scheduledEnd ?? null}
+                                              />{" "}
+                                              ({iv.timezone ?? "UTC"})
+                                            </div>
+                                            {iv.assignments?.length ? (
+                                              <div className="mt-2 text-sm">
+                                                <span className="font-medium">
+                                                  Panel:
+                                                </span>{" "}
+                                                {iv.assignments
+                                                  .map(
+                                                    (a) =>
+                                                      `${a.role}#${a.interviewerId}${
+                                                        a.required ? "*" : ""
+                                                      }`
+                                                  )
+                                                  .join(", ")}
+                                              </div>
+                                            ) : null}
+                                          </div>
+                                          <div className="flex flex-wrap items-center gap-2">
+                                            <Button
+                                              size="sm"
+                                              onClick={() =>
+                                                setScheduleDlg((s) => ({
+                                                  ...s,
+                                                  open: true,
+                                                  ivId: iv.id,
+                                                  jobPostId: drawerId,
+                                                  start: "",
+                                                  end: "",
+                                                  provider:
+                                                    (iv.meetingProvider as any) ??
+                                                    "GOOGLE_MEET",
+                                                }))
+                                              }
+                                            >
+                                              <CalendarPlus2 className="mr-2 h-4 w-4" />
+                                              Schedule
+                                            </Button>
+
+                                            <Button
+                                              size="sm"
+                                              variant="secondary"
+                                              onClick={() =>
+                                                setNoteDlg({
+                                                  open: true,
+                                                  ivId: iv.id,
+                                                  content: "",
+                                                  visibility: "TEAM",
+                                                })
+                                              }
+                                            >
+                                              <NotebookPen className="mr-2 h-4 w-4" />
+                                              Note
+                                            </Button>
+
+                                            <Button
+                                              size="sm"
+                                              variant="outline"
+                                              onClick={() =>
+                                                setFbDlg({
+                                                  open: true,
+                                                  ivId: iv.id,
+                                                  overall: undefined,
+                                                  ratingsText:
+                                                    '{"problem_solving":3,"system_design":3}',
+                                                  reasons: "",
+                                                  recommendation: undefined,
+                                                  submit: true,
+                                                })
+                                              }
+                                            >
+                                              <MessagesSquare className="mr-2 h-4 w-4" />
+                                              Feedback
+                                            </Button>
+
+                                            <Button
+                                              size="sm"
+                                              variant="ghost"
+                                              onClick={async () => {
+                                                try {
+                                                  const now = !!iv.meetingLink;
+                                                  await toggleConsent(
+                                                    iv.id,
+                                                    !now
+                                                  );
+                                                  toast.success(
+                                                    now
+                                                      ? "Đã huỷ consent recording"
+                                                      : "Đã bật consent recording"
+                                                  );
+                                                } catch (e) {
+                                                  toast.error("Consent lỗi", {
+                                                    description: String(e),
+                                                  });
+                                                }
+                                              }}
+                                            >
+                                              <ShieldCheck className="mr-2 h-4 w-4" />
+                                              Toggle Consent (ghi âm)
+                                            </Button>
+                                          </div>
+                                        </div>
+
+                                        {/* Propose slots */}
+                                        <div className="mt-4 grid gap-3 md:grid-cols-3">
+                                          <div className="grid gap-1">
+                                            <Label>Start</Label>
+                                            <DateTimePicker
+                                              valueISO={
+                                                proposedForIv === iv.id
+                                                  ? proposedStart
+                                                  : undefined
+                                              }
+                                              onChangeISO={(iso) => {
+                                                setProposedForIv(iv.id);
+                                                setProposedStart(iso);
+                                              }}
+                                            />
+                                          </div>
+                                          <div className="grid gap-1">
+                                            <Label>End</Label>
+                                            <DateTimePicker
+                                              valueISO={
+                                                proposedForIv === iv.id
+                                                  ? proposedEnd
+                                                  : undefined
+                                              }
+                                              onChangeISO={(iso) => {
+                                                setProposedForIv(iv.id);
+                                                setProposedEnd(iso);
+                                              }}
+                                            />
+                                          </div>
+                                          <div className="flex items-end">
+                                            <Button
+                                              className="w-full"
+                                              variant="secondary"
+                                              onClick={async () => {
+                                                const sid =
+                                                  proposedForIv === iv.id
+                                                    ? proposedStart
+                                                    : "";
+                                                const eid =
+                                                  proposedForIv === iv.id
+                                                    ? proposedEnd
+                                                    : "";
+                                                if (!sid || !eid) {
+                                                  toast.error(
+                                                    "Chọn thời gian hợp lệ"
+                                                  );
+                                                  return;
+                                                }
+                                                try {
+                                                  await proposeSlots(iv.id, [
+                                                    {
+                                                      start: new Date(
+                                                        sid
+                                                      ).toISOString(),
+                                                      end: new Date(
+                                                        eid
+                                                      ).toISOString(),
+                                                    },
+                                                  ]);
+                                                  toast.success(
+                                                    "Đã gửi đề xuất khung giờ"
+                                                  );
+                                                  setProposedStart("");
+                                                  setProposedEnd("");
+                                                  setProposedForIv(null);
+                                                } catch (e) {
+                                                  toast.error(
+                                                    "Propose slots lỗi",
+                                                    {
+                                                      description: String(e),
+                                                    }
+                                                  );
+                                                }
+                                              }}
+                                            >
+                                              <SendHorizonal className="mr-2 h-4 w-4" />
+                                              Propose
+                                            </Button>
+                                          </div>
+                                        </div>
+
+                                        {/* Integrations • Kit • Queue • Utils */}
+                                        <Separator className="my-4" />
+                                        <div className="grid gap-2 md:grid-cols-2 lg:grid-cols-3">
+                                          <div className="flex items-center gap-2">
+                                            <Button
+                                              variant="outline"
+                                              size="sm"
+                                              onClick={() => {
+                                                if (iv.calendarEventId)
+                                                  copyText(iv.calendarEventId);
+                                                else
+                                                  toast(
+                                                    "Chưa có calendarEventId",
+                                                    {
+                                                      icon: (
+                                                        <AlertTriangle className="h-4 w-4" />
+                                                      ),
+                                                    }
+                                                  );
+                                              }}
+                                            >
+                                              <Copy className="mr-2 h-4 w-4" />{" "}
+                                              Copy Event ID
+                                            </Button>
+                                            <Button
+                                              variant="outline"
+                                              size="sm"
+                                              onClick={() => {
+                                                if (iv.meetingLink)
+                                                  copyText(iv.meetingLink);
+                                                else
+                                                  toast(
+                                                    "Chưa có meeting link",
+                                                    {
+                                                      icon: (
+                                                        <AlertTriangle className="h-4 w-4" />
+                                                      ),
+                                                    }
+                                                  );
+                                              }}
+                                            >
+                                              <ExternalLink className="mr-2 h-4 w-4" />{" "}
+                                              Copy Join Link
+                                            </Button>
+                                          </div>
+
+                                          <div className="flex items-center gap-2">
+                                            <Button
+                                              variant="outline"
+                                              size="sm"
+                                              onClick={() => {
+                                                if (
+                                                  iv.scheduledStart &&
+                                                  iv.scheduledEnd
+                                                ) {
+                                                  downloadIcs(
+                                                    `interview-${iv.id}`,
+                                                    iv.scheduledStart,
+                                                    iv.scheduledEnd,
+                                                    `Interview #${iv.id} (${iv.stageType})`
+                                                  );
+                                                } else {
+                                                  toast(
+                                                    "Chưa có thời gian để tạo ICS",
+                                                    {
+                                                      icon: (
+                                                        <AlertTriangle className="h-4 w-4" />
+                                                      ),
+                                                    }
+                                                  );
+                                                }
+                                              }}
+                                            >
+                                              <Download className="mr-2 h-4 w-4" />{" "}
+                                              Tải ICS
+                                            </Button>
+
+                                            <Button
+                                              variant="outline"
+                                              size="sm"
+                                              onClick={() =>
+                                                openAnonymizedCv(iv, drawerId)
+                                              }
+                                            >
+                                              <FileText className="mr-2 h-4 w-4" />{" "}
+                                              CV ẩn danh
+                                            </Button>
+                                          </div>
+
+                                          <div className="flex items-center gap-2">
+                                            <Button
+                                              variant="outline"
+                                              size="sm"
+                                              onClick={() => openKit(iv.id)}
+                                            >
+                                              <ExternalLink className="mr-2 h-4 w-4" />{" "}
+                                              Open Kit
+                                            </Button>
+                                            <Button
+                                              variant="outline"
+                                              size="sm"
+                                              onClick={() => refreshKit(iv.id)}
+                                            >
+                                              <RefreshCcw className="mr-2 h-4 w-4" />{" "}
+                                              Refresh Kit
+                                            </Button>
+                                          </div>
+
+                                          <div className="flex items-center gap-2">
+                                            <Button
+                                              variant="outline"
+                                              size="sm"
+                                              onClick={() =>
+                                                resendReminders(iv.id)
+                                              }
+                                            >
+                                              <SendHorizonal className="mr-2 h-4 w-4" />{" "}
+                                              Resend Reminders
+                                            </Button>
+                                            <Button
+                                              variant="outline"
+                                              size="sm"
+                                              onClick={() =>
+                                                nudgeFeedback(iv.id)
+                                              }
+                                            >
+                                              <MessagesSquare className="mr-2 h-4 w-4" />{" "}
+                                              Nudge Feedback
+                                            </Button>
+                                          </div>
+                                        </div>
+
+                                        {/* Feedback list */}
+                                        <FeedbackList ivId={iv.id} />
+                                      </div>
+                                    ))}
+                                  </div>
+                                </>
+                              )}
+
+                              {/* Chi tiết cho Assessment */}
+                              {s.stage === "assessment" && (
+                                <>
+                                  <Separator className="my-3" />
+                                  <Card className="border-dashed">
+                                    <CardHeader>
+                                      <CardTitle className="flex items-center justify-between text-sm">
+                                        <span>Đánh giá Assessment Test</span>
+                                        {loadingAssessment && (
+                                          <span className="text-muted-foreground text-[11px]">
+                                            Đang tải kết quả…
+                                          </span>
+                                        )}
+                                      </CardTitle>
+                                    </CardHeader>
+                                    <CardContent className="space-y-3 text-xs">
+                                      {!assessmentResult?.result ? (
+                                        <p className="text-muted-foreground">
+                                          Chưa có bài test nào được nộp. Hãy gửi
+                                          link cho ứng viên và chờ họ làm xong.
+                                        </p>
+                                      ) : (
+                                        <>
+                                          <div className="space-y-1">
+                                            <div>
+                                              <span className="font-semibold">
+                                                Ứng viên:{" "}
+                                              </span>
+                                              {assessmentResult.candidate
+                                                ?.displayName ??
+                                                `User#${assessmentResult.candidate?.id}`}
+                                            </div>
+                                            <div>
+                                              <span className="font-semibold">
+                                                Hoàn thành lúc:{" "}
+                                              </span>
+                                              {assessmentResult.result
+                                                .completedAt
+                                                ? new Date(
+                                                    assessmentResult.result.completedAt
+                                                  ).toLocaleString()
+                                                : "—"}
+                                            </div>
+                                            {assessmentResult.result
+                                              .autoScore != null && (
+                                              <div>
+                                                <span className="font-semibold">
+                                                  Điểm tự động:{" "}
+                                                </span>
+                                                {
+                                                  assessmentResult.result
+                                                    .autoScore
+                                                }
+                                              </div>
+                                            )}
+                                            {assessmentResult.result.score !=
+                                              null && (
+                                              <div>
+                                                <span className="font-semibold">
+                                                  Điểm đã chấm:{" "}
+                                                </span>
+                                                {assessmentResult.result.score}
+                                              </div>
+                                            )}
+                                          </div>
+
+                                          {/* TODO: nếu muốn có view chi tiết câu hỏi/answer thì render từ resultData ở đây */}
+                                          {/* Chi tiết bài làm từ resultData */}
+                                          {assessmentResult.result
+                                            .resultData && (
+                                            <div className="mt-3 space-y-2">
+                                              <div className="text-muted-foreground text-[11px] font-semibold uppercase">
+                                                Chi tiết bài làm
+                                              </div>
+
+                                              {(() => {
+                                                const raw = assessmentResult
+                                                  .result.resultData as any;
+
+                                                // Trường hợp tương lai: lưu dạng { answers: [...] }
+                                                if (
+                                                  Array.isArray(raw?.answers)
+                                                ) {
+                                                  return (
+                                                    <div className="space-y-2">
+                                                      {raw.answers.map(
+                                                        (
+                                                          ans: any,
+                                                          idx: number
+                                                        ) => (
+                                                          <div
+                                                            key={
+                                                              ans.questionId ??
+                                                              idx
+                                                            }
+                                                            className="rounded-md border p-2"
+                                                          >
+                                                            <div className="text-xs font-medium">
+                                                              Câu {idx + 1}:{" "}
+                                                              {ans.questionText ??
+                                                                ans.question ??
+                                                                ans.text ??
+                                                                "—"}
+                                                            </div>
+                                                            {ans.userAnswer ||
+                                                            ans.answer ? (
+                                                              <div className="text-xs">
+                                                                <span className="font-semibold">
+                                                                  Trả lời:{" "}
+                                                                </span>
+                                                                {ans.userAnswer ??
+                                                                  ans.answer}
+                                                              </div>
+                                                            ) : null}
+                                                            {ans.autoScore !=
+                                                              null ||
+                                                            ans.score !=
+                                                              null ? (
+                                                              <div className="text-muted-foreground text-xs">
+                                                                Điểm câu hỏi:{" "}
+                                                                {ans.score ??
+                                                                  ans.autoScore}
+                                                              </div>
+                                                            ) : null}
+                                                          </div>
+                                                        )
+                                                      )}
+                                                    </div>
+                                                  );
+                                                }
+
+                                                // Trường hợp hiện tại: raw là object { "2": "answer", "5": "answer2", review: {...}? }
+                                                if (
+                                                  raw &&
+                                                  typeof raw === "object"
+                                                ) {
+                                                  const entries =
+                                                    Object.entries(raw).filter(
+                                                      ([key]) =>
+                                                        key !== "review" // bỏ phần review admin nếu có
+                                                    );
+
+                                                  if (!entries.length) {
+                                                    return (
+                                                      <div className="text-muted-foreground text-xs">
+                                                        Không có dữ liệu câu trả
+                                                        lời.
+                                                      </div>
+                                                    );
+                                                  }
+
+                                                  return (
+                                                    <div className="space-y-2">
+                                                      {entries.map(
+                                                        (
+                                                          [questionId, answer],
+                                                          idx
+                                                        ) => {
+                                                          const qText =
+                                                            questionTextMap.get(
+                                                              String(questionId)
+                                                            ) ??
+                                                            `QuestionId: ${questionId}`;
+
+                                                          return (
+                                                            <div
+                                                              key={questionId}
+                                                              className="rounded-md border p-2"
+                                                            >
+                                                              <div className="text-xs font-medium">
+                                                                Câu {idx + 1}:{" "}
+                                                                {qText}
+                                                              </div>
+                                                              <div className="text-xs">
+                                                                <span className="font-semibold">
+                                                                  Trả lời:{" "}
+                                                                </span>
+                                                                {String(
+                                                                  answer ?? ""
+                                                                )}
+                                                              </div>
+                                                            </div>
+                                                          );
+                                                        }
+                                                      )}
+                                                    </div>
+                                                  );
+                                                }
+
+                                                // Fallback cuối cùng nếu dữ liệu không đúng định dạng
+                                                return (
+                                                  <div className="text-muted-foreground text-xs">
+                                                    Không có dữ liệu câu trả lời
+                                                    hợp lệ.
+                                                  </div>
+                                                );
+                                              })()}
+                                            </div>
+                                          )}
+
+                                          <div className="space-y-2 pt-2">
+                                            <div className="grid gap-1">
+                                              <label className="text-[11px] font-medium">
+                                                Điểm cuối cùng (0 – 100)
+                                              </label>
+                                              <Input
+                                                type="number"
+                                                min={0}
+                                                max={100}
+                                                value={scoreInput}
+                                                onChange={(e) =>
+                                                  setScoreInput(e.target.value)
+                                                }
+                                                className="h-8 max-w-[120px]"
+                                              />
+                                            </div>
+
+                                            <div className="grid gap-1">
+                                              <label className="text-[11px] font-medium">
+                                                Nhận xét / Recommendation
+                                              </label>
+                                              <Textarea
+                                                rows={3}
+                                                value={commentInput}
+                                                onChange={(e) =>
+                                                  setCommentInput(
+                                                    e.target.value
+                                                  )
+                                                }
+                                                placeholder="Tóm tắt strengths, weaknesses, recommendation (Yes/No/Strong Yes)…"
+                                              />
+                                            </div>
+
+                                            <Button
+                                              size="sm"
+                                              disabled={
+                                                reviewMutation.isPending ||
+                                                !scoreInput
+                                              }
+                                              onClick={async () => {
+                                                try {
+                                                  await reviewMutation.mutateAsync(
+                                                    {
+                                                      score: Number(scoreInput),
+                                                      comment:
+                                                        commentInput ||
+                                                        undefined,
+                                                    }
+                                                  );
+                                                  toast.success(
+                                                    "Đã lưu đánh giá Assessment"
+                                                  );
+                                                } catch (e) {
+                                                  console.error(e);
+                                                  toast.error(
+                                                    "Lỗi lưu đánh giá Assessment",
+                                                    {
+                                                      description: String(e),
+                                                    }
+                                                  );
+                                                }
+                                              }}
+                                            >
+                                              {reviewMutation.isPending
+                                                ? "Đang lưu…"
+                                                : "Lưu đánh giá Assessment"}
+                                            </Button>
+                                            <Button
+                                              variant="destructive"
+                                              onClick={handleResetAssessment}
+                                              disabled={resetMutation.isPending}
+                                            >
+                                              {resetMutation.isPending
+                                                ? "Đang reset..."
+                                                : "Reset Assessment Test"}
+                                            </Button>
+                                          </div>
+                                        </>
+                                      )}
+                                    </CardContent>
+                                  </Card>
+                                  <div className="space-y-2 text-xs">
+                                    <div className="font-semibold">
+                                      Assessment Test
+                                    </div>
+                                    <p className="text-muted-foreground">
+                                      Sử dụng dialog bên dưới để tạo Question
+                                      Bank, Questions, Rubric và bài test cho
+                                      ứng viên. Bạn có thể mở lại dialog bất cứ
+                                      lúc nào.
+                                    </p>
+                                    <Button
+                                      size="sm"
+                                      variant="secondary"
+                                      onClick={() =>
+                                        setAssessmentDlg({
+                                          open: true,
+                                          jobPostId: drawerId,
+                                        })
+                                      }
+                                    >
+                                      Mở dialog tạo Assessment Test
+                                    </Button>
+                                  </div>
+                                </>
+                              )}
+
+                              {/* Chi tiết Offer Extended */}
+                              {s.stage === "offer_extended" && (
+                                <>
+                                  <Separator className="my-3" />
+                                  <div className="space-y-2 text-xs">
+                                    <div className="font-semibold">Offer</div>
+                                    <p className="text-muted-foreground">
+                                      Gửi email offer cho ứng viên. Sau khi ứng
+                                      viên đồng ý, hãy cập nhật stage sang Offer
+                                      Accepted.
+                                    </p>
+                                    <Button
+                                      size="sm"
+                                      variant="secondary"
+                                      onClick={() => {
+                                        if (!drawerId) return;
+                                        const candidateEmail =
+                                          statusData?.candidate?.email ??
+                                          currentApp?.candidate?.email ??
+                                          "";
+                                        const jobTitle =
+                                          statusData?.job?.title ??
+                                          currentApp?.job?.title ??
+                                          "";
+                                        const candidateName =
+                                          statusData?.candidate?.displayName ??
+                                          currentApp?.candidate?.displayName ??
+                                          "";
+                                        setOfferDlg({
+                                          open: true,
+                                          jobPostId: drawerId,
+                                          toEmail: candidateEmail,
+                                          subject: jobTitle
+                                            ? `Offer cho vị trí ${jobTitle}`
+                                            : "Thư mời nhận việc",
+                                          body:
+                                            `Chào bạn ${candidateName || ""},\n\n` +
+                                            `Chúng tôi rất vui được gửi đến bạn offer cho vị trí ${
+                                              jobTitle || "ứng tuyển"
+                                            }.\n\n` +
+                                            `Vui lòng phản hồi email này để xác nhận đồng ý hoặc trao đổi thêm nếu bạn có câu hỏi.\n\n` +
+                                            `Trân trọng,\nHR`,
+                                        });
+                                      }}
+                                    >
+                                      <Mail className="mr-2 h-4 w-4" />
+                                      Soạn & gửi Offer
+                                    </Button>
+                                  </div>
+                                </>
+                              )}
+                            </>
+                          );
+                        })()}
+                      </div>
+                    )}
                 </CardContent>
               </Card>
             </div>
@@ -2366,16 +2024,6 @@ export default function ApplicationsAdmin() {
                 </SelectContent>
               </Select>
             </div>
-            {/*<div className="grid gap-2">*/}
-            {/*  <Label>Bắt đầu</Label>*/}
-            {/*  <Input*/}
-            {/*    type="datetime-local"*/}
-            {/*    value={scheduleDlg.start}*/}
-            {/*    onChange={(e) =>*/}
-            {/*      setScheduleDlg((s) => ({ ...s, start: e.target.value }))*/}
-            {/*    }*/}
-            {/*  />*/}
-            {/*</div>*/}
             <div className="grid gap-2">
               <Label>Bắt đầu</Label>
               <DateTimePicker
@@ -2385,16 +2033,6 @@ export default function ApplicationsAdmin() {
                 }
               />
             </div>
-            {/*<div className="grid gap-2">*/}
-            {/*  <Label>Kết thúc</Label>*/}
-            {/*  <Input*/}
-            {/*    type="datetime-local"*/}
-            {/*    value={scheduleDlg.end}*/}
-            {/*    onChange={(e) =>*/}
-            {/*      setScheduleDlg((s) => ({ ...s, end: e.target.value }))*/}
-            {/*    }*/}
-            {/*  />*/}
-            {/*</div>*/}
             <div className="grid gap-2">
               <Label>Kết thúc</Label>
               <DateTimePicker
@@ -2661,7 +2299,118 @@ export default function ApplicationsAdmin() {
         </DialogContent>
       </Dialog>
 
-      {/* (Optional) Apply via file quick action demo - placeholder */}
+      {/* Assessment Dialog: Question Bank / Questions / Rubric / Test */}
+      <Dialog
+        open={assessmentDlg.open}
+        onOpenChange={(open) => setAssessmentDlg((s) => ({ ...s, open }))}
+      >
+        <DialogContent className="max-h-[90vh] w-[80vw] max-w-5xl overflow-y-auto rounded-none sm:max-w-none">
+          <DialogHeader>
+            <DialogTitle>Assessment Test cho ứng viên</DialogTitle>
+            <DialogDescription>
+              Tạo Question Bank, Questions, Rubric và bài test. Các resource này
+              có thể tái sử dụng cho nhiều ứng viên / job.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="w-full space-y-3">
+            <p className="text-muted-foreground text-xs">
+              Gợi ý luồng: 1) Tạo Question Bank, 2) Tạo Questions, 3) Gắn
+              questions vào bank, 4) Tạo Rubric, 5) Tạo bài test cho ứng viên
+              (tùy backend).
+            </p>
+            <QuestionsSetupPage
+              jobPostId={drawerId ?? undefined}
+              application={currentApp ?? undefined}
+            />
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Offer Email Dialog */}
+      <Dialog
+        open={offerDlg.open}
+        onOpenChange={(open) => setOfferDlg((s) => ({ ...s, open }))}
+      >
+        <DialogContent className="max-w-xl">
+          <DialogHeader>
+            <DialogTitle>Gửi Offer cho ứng viên</DialogTitle>
+            <DialogDescription>
+              Soạn nội dung email offer. Sau khi gửi, chờ phản hồi và cập nhật
+              stage sang Offer Accepted nếu ứng viên đồng ý.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-3 py-2">
+            <div className="grid gap-2">
+              <Label>To</Label>
+              <Input
+                type="email"
+                value={offerDlg.toEmail}
+                onChange={(e) =>
+                  setOfferDlg((s) => ({ ...s, toEmail: e.target.value }))
+                }
+                placeholder="email ứng viên"
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label>Subject</Label>
+              <Input
+                value={offerDlg.subject}
+                onChange={(e) =>
+                  setOfferDlg((s) => ({ ...s, subject: e.target.value }))
+                }
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label>Body</Label>
+              <textarea
+                className="bg-background min-h-[160px] w-full rounded-md border px-3 py-2 text-sm"
+                value={offerDlg.body}
+                onChange={(e) =>
+                  setOfferDlg((s) => ({ ...s, body: e.target.value }))
+                }
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setOfferDlg((s) => ({ ...s, open: false }))}
+            >
+              Huỷ
+            </Button>
+            <Button
+              onClick={async () => {
+                if (
+                  !offerDlg.jobPostId ||
+                  !offerDlg.toEmail.trim() ||
+                  !offerDlg.subject.trim()
+                ) {
+                  toast.error("Điền đầy đủ email & subject");
+                  return;
+                }
+                try {
+                  await sendOfferEmail(offerDlg.jobPostId, {
+                    to: offerDlg.toEmail.trim(),
+                    subject: offerDlg.subject.trim(),
+                    body: offerDlg.body,
+                  });
+                  toast.success("Đã gửi offer cho ứng viên");
+                  setOfferDlg((s) => ({ ...s, open: false }));
+                } catch (e) {
+                  toast.error("Lỗi gửi offer", {
+                    description: String(e),
+                  });
+                }
+              }}
+            >
+              <Mail className="mr-2 h-4 w-4" />
+              Gửi Offer
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Apply via file quick action demo - placeholder */}
       <Card className="border-dashed">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -2679,93 +2428,23 @@ export default function ApplicationsAdmin() {
           </div>
         </CardContent>
       </Card>
-      {/* ===== Interview Admin (Question / Bank / Rubric) ===== */}
-      <Card className="border-dashed">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            Quản trị Interview: Question • Bank • Rubric
-          </CardTitle>
-          <CardDescription>
-            Tạo/sửa câu hỏi, ngân hàng câu hỏi và rubric để dùng trong các vòng
-            phỏng vấn.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Tabs
-            defaultValue="questions"
-            className="w-full"
-          >
-            <TabsList>
-              <TabsTrigger value="questions">Questions</TabsTrigger>
-              <TabsTrigger value="banks">Question Banks</TabsTrigger>
-              <TabsTrigger value="rubrics">Rubrics</TabsTrigger>
-            </TabsList>
 
-            <TabsContent
-              value="questions"
-              className="mt-4"
-            >
-              <QuestionsPanel />
-            </TabsContent>
-
-            <TabsContent
-              value="banks"
-              className="mt-4"
-            >
-              <QuestionBanksPanel />
-            </TabsContent>
-
-            <TabsContent
-              value="rubrics"
-              className="mt-4"
-            >
-              <RubricsPanel />
-            </TabsContent>
-          </Tabs>
-        </CardContent>
-      </Card>
+      {/*/!* Admin Interview: Question / Bank / Rubric (global) *!/*/}
+      {/*<QuestionsSetupPage*/}
+      {/*  jobPostId={drawerId ?? undefined}*/}
+      {/*  application={currentApp ?? undefined}*/}
+      {/*/>*/}
     </div>
   );
 }
 
-/* --------- Feedback List (read-only with lock rule) ---------- */
-function FeedbackList({ ivId }: { ivId: number }) {
-  const { data } = useFeedbackList(ivId);
-  if (!data?.length) return null;
+/* =====================
+   Main Component
+===================== */
+export default function ApplicationsAdmin() {
   return (
-    <div className="bg-muted/30 mt-4 rounded-xl border p-3">
-      <div className="mb-2 text-sm font-medium">Feedback</div>
-      <div className="space-y-2">
-        {data.map((f) => (
-          <div
-            key={f.id}
-            className="bg-background rounded-lg border p-2 text-sm"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <span className="font-medium">By #{f.interviewerId}</span>{" "}
-                <span className="text-muted-foreground">
-                  {f.createdAt ? new Date(f.createdAt).toLocaleString() : ""}
-                </span>
-              </div>
-              <div>
-                {typeof f.overall === "number" ? (
-                  <Badge variant="secondary">Overall: {f.overall}</Badge>
-                ) : null}
-              </div>
-            </div>
-            {f.recommendation ? (
-              <div className="mt-1">
-                Recommendation:{" "}
-                <Badge variant="outline">{f.recommendation}</Badge>
-              </div>
-            ) : null}
-            {f.reasons ? (
-              <div className="text-muted-foreground mt-1">{f.reasons}</div>
-            ) : null}
-          </div>
-        ))}
-      </div>
-    </div>
+    <QueryClientProvider client={queryClient}>
+      <ApplicationsAdminInner />
+    </QueryClientProvider>
   );
 }

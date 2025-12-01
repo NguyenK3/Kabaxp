@@ -1,7 +1,11 @@
-import CVTemplateEditorPage from "@/components/cv/EditTemplatePage";
+// app/(cv)/cv/[templateId]/edit/page.tsx
 
-const CVEditPage = () => {
-  return <CVTemplateEditorPage />;
+import CVTemplateEditorPage from "@/components/cv/CVTemplateEditorPage";
+
+type PageProps = {
+  params: { templateId: "std" | "std2" };
 };
 
-export default CVEditPage;
+export default function CVEditPage({ params }: PageProps) {
+  return <CVTemplateEditorPage templateId={params.templateId} />;
+}

@@ -4,6 +4,7 @@
 
 import React from "react";
 import { brand } from "@/components/clients/home/tokens/brand";
+import Link from "next/link";
 
 function KxLogo() {
   return (
@@ -49,7 +50,7 @@ function KxLogo() {
         />
       </svg>
       <span className="text-xl font-semibold lowercase text-slate-800">
-        kabaxp
+        <Link href={"/"}>kabaxp</Link>
       </span>
     </div>
   );

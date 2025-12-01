@@ -1,7 +1,7 @@
 // app/jobs/[slug]/SubscriptionDashboardPage.tsx
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import JobDetailPageIntro, {
   JobIntro,
 } from "@/components/clients/job/details/JobDetailPageIntro";
@@ -12,6 +12,9 @@ import JobDetailPageMain, {
 import ApplyDialog from "@/components/clients/job/details/ApplyDialog";
 import { getJson } from "@/components/clients/lib/jobsApi";
 import { useParams, useSearchParams } from "next/navigation";
+import axios from "axios";
+import { clearTokens, getAccessToken } from "@/api/token";
+import { toast } from "sonner";
 
 /** ===== Types khớp payload backend ===== */
 type CompanyDTO = {
@@ -90,6 +93,27 @@ type BackendJobResponse = {
     };
   }>;
   counts?: { descriptions: number; posts: number; benefits: number };
+};
+
+type AiRecItem = {
+  jobPostId: number;
+  score: number;
+  reasons: string[];
+  matchedSignals: string[];
+  jobPost: {
+    id: number;
+    postedDate: string;
+    company?: { id: number; name: string; logoCompany?: string | null } | null;
+    jobDescription?: {
+      job?: {
+        nameJob?: string | null;
+        summaryJob?: string | null;
+        salaryFrom?: number | null;
+        salaryTo?: number | null;
+        currency?: string | null;
+      } | null;
+    } | null;
+  } | null;
 };
 
 /** ===== Helpers ===== */
@@ -309,17 +333,88 @@ export default function JobDetailPage() {
 
   const [saved, setSaved] = useState(false);
   const [data, setData] = useState<any | null>(null);
+  // NEW: stats cho Lượt xem / Ứng viên / Shortlist
+  const [jobStats, setJobStats] = useState<{
+    views: number;
+    applicants: number;
+    shortlisted: number;
+  } | null>(null);
 
   useEffect(() => {
     (async () => {
       try {
         const json = await getJson<any>(`/jobs/${jobId}/detail`);
-        console.log("job", json);
         setData(json);
       } catch {
         setData(null);
       }
     })();
+  }, [jobId]);
+
+  // NEW: fetch stats cho jobPost
+  useEffect(() => {
+    let mounted = true;
+
+    (async () => {
+      if (!jobId) {
+        if (mounted) setJobStats(null);
+        return;
+      }
+
+      try {
+        const stats = await getJson<{
+          views: number;
+          applicants: number;
+          shortlisted: number;
+        }>(`/jobs/${jobId}/stats`);
+
+        if (mounted) {
+          setJobStats({
+            views: Number(stats.views ?? 0),
+            applicants: Number(stats.applicants ?? 0),
+            shortlisted: Number(stats.shortlisted ?? 0),
+          });
+        }
+      } catch (e) {
+        if (mounted) setJobStats(null);
+      }
+    })();
+
+    return () => {
+      mounted = false;
+    };
+  }, [jobId]);
+
+  useEffect(() => {
+    if (!jobId) return;
+
+    const fetchSaveStatus = async () => {
+      try {
+        const token = getAccessToken(); // từ token.ts
+        if (!token) {
+          setSaved(false);
+          return;
+        }
+
+        const res = await axios.get(
+          `${process.env.NEXT_PUBLIC_API_BASE}/jobs/${jobId}/save-status`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+            withCredentials: true,
+          }
+        );
+
+        setSaved(!!res.data?.saved);
+      } catch (error: any) {
+        console.error("Failed to fetch saved status", error);
+        // Nếu 401 thì coi như chưa lưu
+        setSaved(false);
+      }
+    };
+
+    fetchSaveStatus();
   }, [jobId]);
 
   // NEW: rating của company
@@ -364,12 +459,23 @@ export default function JobDetailPage() {
   const jobIntro: JobIntro | null = useMemo(() => {
     if (!data) return null;
     const base = mapToIntro(data);
-    // NEW: bơm rating vào Intro
+
+    // rating company
     if (base?.company) {
       base.company = { ...base.company, rating: companyRating ?? undefined };
     }
+
+    // NEW: bơm stats từ backend
+    if (jobStats) {
+      base.stats = {
+        views: jobStats.views ?? 0,
+        applicants: jobStats.applicants ?? 0,
+        shortlisted: jobStats.shortlisted ?? 0,
+      };
+    }
+
     return base;
-  }, [data, companyRating]); // NEW: thêm companyRating vào deps
+  }, [data, companyRating, jobStats]); // nhớ thêm jobStats vào deps
 
   const jobMain: JobMain | null = useMemo(() => {
     if (!data) return null;
@@ -417,6 +523,134 @@ export default function JobDetailPage() {
       alt: "BBQ & bar",
     },
   ];
+  // useEffect(() => {
+  //   if (!jobPostId) return;
+  //
+  //   (async () => {
+  //     try {
+  //       const token = await getAccessToken(); // từ token.ts của bạn
+  //       await fetch(
+  //         `${process.env.NEXT_PUBLIC_API_URL}/jobs/${jobPostId}/view`,
+  //         {
+  //           method: "POST",
+  //           headers: {
+  //             "Content-Type": "application/json",
+  //             ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  //           },
+  //         }
+  //       );
+  //     } catch (e) {
+  //       // swallow lỗi, không chặn load trang
+  //       console.error("record view failed", e);
+  //     }
+  //   })();
+  // }, [jobPostId]);
+
+  const [aiRecs, setAiRecs] = useState<AiRecItem[] | null>(null);
+  const [aiLoading, setAiLoading] = useState(false);
+  useEffect(() => {
+    let mounted = true;
+
+    (async () => {
+      if (!jobId) {
+        if (mounted) {
+          setAiRecs(null);
+          setAiLoading(false);
+        }
+        return;
+      }
+
+      try {
+        setAiLoading(true);
+        const recs = await getJson<AiRecItem[]>(`/recommendation-ai?limit=6`);
+
+        if (!mounted) return;
+        setAiRecs(
+          (Array.isArray(recs) ? recs : []).filter((r) => r.jobPostId !== jobId)
+        );
+      } catch (e: any) {
+        // nếu 401 thì hiểu là chưa login
+        if (mounted) {
+          setAiRecs(null);
+          if (String(e?.message).includes("401")) setIsAuthed(false);
+        }
+      } finally {
+        if (mounted) setAiLoading(false);
+      }
+    })();
+
+    return () => {
+      mounted = false;
+    };
+  }, [jobId]);
+
+  useEffect(() => {
+    if (!jobId) return;
+
+    (async () => {
+      try {
+        const token = await getAccessToken(); // từ token.ts của bạn
+        await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/jobs/${jobId}/view`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+        });
+      } catch (e) {
+        // swallow lỗi, không chặn load trang
+        console.error("record view failed", e);
+      }
+    })();
+  }, [jobId]);
+
+  const handleToggleSave = useCallback(async () => {
+    if (!jobId) return;
+
+    const token = getAccessToken();
+    if (!token) {
+      toast.error("Bạn cần đăng nhập để lưu tin tuyển dụng.");
+      if (typeof window !== "undefined") {
+        const next = window.location.href;
+        // route login nhớ chỉnh cho đúng app
+        window.location.href = `/auth/login?next=${encodeURIComponent(next)}`;
+      }
+      return;
+    }
+
+    try {
+      const url = joinUrl(apiBase, `/jobs/${jobId}/save`);
+      const headers = { Authorization: `Bearer ${token}` };
+
+      if (!saved) {
+        await axios.post(url, null, {
+          headers,
+          withCredentials: true,
+        });
+        setSaved(true);
+        toast.success("Đã lưu tin tuyển dụng.");
+      } else {
+        await axios.delete(url, {
+          headers,
+          withCredentials: true,
+        });
+        setSaved(false);
+        toast.success("Đã bỏ lưu tin.");
+      }
+    } catch (err: any) {
+      if (err?.response?.status === 401) {
+        clearTokens();
+        toast.error("Phiên đăng nhập đã hết, vui lòng đăng nhập lại.");
+        if (typeof window !== "undefined") {
+          const next = window.location.href;
+          window.location.href = `/auth/login?next=${encodeURIComponent(next)}`;
+        }
+      } else {
+        console.error("toggle saved error", err);
+        toast.error("Không thể cập nhật trạng thái lưu tin.");
+      }
+    }
+  }, [jobId, apiBase, saved]);
 
   if (!jobIntro || !jobMain) {
     return (
@@ -429,21 +663,22 @@ export default function JobDetailPage() {
       </main>
     );
   }
-
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-6 md:px-6 lg:px-8">
       <JobDetailPageIntro
         job={jobIntro}
         saved={saved}
-        onToggleSave={() => setSaved((s) => !s)}
+        onToggleSave={handleToggleSave}
         onApply={() => setOpenApply(true)}
       />
       <JobDetailPageMain
         job={jobMain}
         gallery={gallery}
         saved={saved}
-        onToggleSave={() => setSaved((s) => !s)}
+        onToggleSave={handleToggleSave}
         showSidebar
+        aiRecs={aiRecs}
+        aiLoading={aiLoading}
       />
 
       <ApplyDialog

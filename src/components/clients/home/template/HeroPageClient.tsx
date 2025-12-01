@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
+import Link from "next/link";
 
 // ===== Light Background =====
 const Bg = () => (
@@ -61,6 +62,10 @@ type SuggestResponse = {
   jobs: { id: number; title: string }[];
   companies: { id: number; name: string }[];
 };
+
+type HomeCategoriesRes = { categories: string[] };
+type HomeStatsRes = { jobsTotal: number; jobsToday: number };
+type HomeTagsRes = { tags: string[] }; // ✅ NEW
 
 function useDebounced<T>(value: T, delay = 250) {
   const [v, setV] = useState(value);
@@ -128,20 +133,34 @@ function toYouTubeEmbed(url: string): string {
   return `https://www.youtube-nocookie.com/embed/${id}?${params.toString()}`;
 }
 
+const FALLBACK_CATEGORIES = [
+  "Kinh doanh/Bán hàng",
+  "Marketing/PR/Quảng cáo",
+  "Chăm sóc khách hàng",
+  "Nhân sự/Hành chính/Pháp chế",
+  "Công nghệ Thông tin",
+  "Lao động phổ thông",
+];
+
+const FALLBACK_TAGS = [
+  "Chuyên viên tuyển dụng",
+  "Marketing team leader",
+  "Nhân viên cơ khí",
+  "Kỹ sư cơ khí",
+  "Tuyển dụng",
+  "Thủ quỹ",
+  "Thủ kho",
+];
+
 export default function HeroPageClient() {
   const router = useRouter();
   const [keyword, setKeyword] = useState("");
   const [location, setLocation] = useState("Toàn quốc");
   const [loadingSearch, setLoadingSearch] = useState(false);
 
-  // Suggest dropdown state
-  const [openSuggest, setOpenSuggest] = useState(false);
-  const [loadingSuggest, setLoadingSuggest] = useState(false);
-  const [suggestItems, setSuggestItems] = useState<SuggestItem[]>([]);
-  const [hi, setHi] = useState(-1);
-
   const apiBase = process.env.NEXT_PUBLIC_API_BASE ?? "";
-  const axiosSuggest = useMemo(
+
+  const axiosPublic = useMemo(
     () =>
       axios.create({
         baseURL: apiBase || undefined,
@@ -151,13 +170,7 @@ export default function HeroPageClient() {
     [apiBase]
   );
 
-  const debouncedKeyword = useDebounced(keyword, 250);
-
-  const [muted, setMuted] = useState(true);
-  const [playing, setPlaying] = useState(true);
-  const [videoError, setVideoError] = useState<string | null>(null);
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-
+  // ====== HARD CODED (không cần API) ======
   const popularCities = [
     "Toàn quốc",
     "Hà Nội",
@@ -166,55 +179,88 @@ export default function HeroPageClient() {
     "Cần Thơ",
     "Bình Dương",
   ];
-  const tags = [
-    "Chuyên viên tuyển dụng",
-    "Marketing team leader",
-    "Nhân viên cơ khí",
-    "Kỹ sư cơ khí",
-    "Tuyển dụng",
-    "Thủ quỹ",
-    "Thủ kho",
-  ];
-  const categories = [
-    "Kinh doanh/Bán hàng",
-    "Marketing/PR/Quảng cáo",
-    "Chăm sóc khách hàng",
-    "Nhân sự/Hành chính/Pháp chế",
-    "Công nghệ Thông tin",
-    "Lao động phổ thông",
-  ];
 
-  const today = useMemo(
-    () =>
-      new Date().toLocaleDateString("vi-VN", {
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-      }),
-    []
-  );
+  // ====== DYNAMIC FROM BACKEND ======
+  const [categories, setCategories] = useState<string[]>(FALLBACK_CATEGORIES);
+  const [stats, setStats] = useState<HomeStatsRes>({
+    jobsTotal: 51191,
+    jobsToday: 923,
+  });
+  const [tags, setTags] = useState<string[]>(FALLBACK_TAGS); // ✅ NEW
 
-  // ===== Video settings =====
-  const videoUrl = "https://www.youtube.com/watch?v=5y9EYHhAwPs";
-  const isYouTube = !!getYouTubeId(videoUrl);
-  const isFileVideo = /\.(mp4|webm|ogg)(\?.*)?$/i.test(videoUrl);
-  const embedUrl = isYouTube ? toYouTubeEmbed(videoUrl) : videoUrl;
-  const mime = isFileVideo
-    ? videoUrl.endsWith(".webm")
-      ? "video/webm"
-      : videoUrl.endsWith(".ogg")
-        ? "video/ogg"
-        : "video/mp4"
-    : undefined;
-
+  // Load categories
   useEffect(() => {
-    if (isYouTube) return;
-    const el = videoRef.current;
-    if (!el) return;
-    if (playing) el.play().catch(() => {});
-    else el.pause();
-    el.muted = muted;
-  }, [playing, muted, isYouTube]);
+    let alive = true;
+    (async () => {
+      try {
+        const { data } =
+          await axiosPublic.get<HomeCategoriesRes>("/home/categories");
+        if (!alive) return;
+        if (Array.isArray(data.categories) && data.categories.length) {
+          setCategories(data.categories);
+        } else {
+          setCategories(FALLBACK_CATEGORIES);
+        }
+      } catch {
+        if (!alive) return;
+        setCategories(FALLBACK_CATEGORIES);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [axiosPublic]);
+
+  // Load stats
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const { data } = await axiosPublic.get<HomeStatsRes>("/home/stats");
+        if (!alive) return;
+        setStats({
+          jobsTotal: data.jobsTotal ?? 0,
+          jobsToday: data.jobsToday ?? 0,
+        });
+      } catch {
+        if (!alive) return;
+        // fallback giữ nguyên
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [axiosPublic]);
+
+  // ✅ Load tags gợi ý
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const { data } = await axiosPublic.get<HomeTagsRes>("/home/tags");
+        if (!alive) return;
+        if (Array.isArray(data.tags) && data.tags.length) {
+          setTags(data.tags);
+        } else {
+          setTags(FALLBACK_TAGS);
+        }
+      } catch {
+        if (!alive) return;
+        setTags(FALLBACK_TAGS);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [axiosPublic]);
+
+  // ===== Suggest dropdown state =====
+  const [openSuggest, setOpenSuggest] = useState(false);
+  const [loadingSuggest, setLoadingSuggest] = useState(false);
+  const [suggestItems, setSuggestItems] = useState<SuggestItem[]>([]);
+  const [hi, setHi] = useState(-1);
+
+  const debouncedKeyword = useDebounced(keyword, 250);
 
   // ===== Suggestions fetch + handlers (CÓ loc) =====
   useEffect(() => {
@@ -230,18 +276,19 @@ export default function HeroPageClient() {
     (async () => {
       try {
         const loc = location.trim();
-        const { data } = await axiosSuggest.get<SuggestResponse>(
+        const { data } = await axiosPublic.get<SuggestResponse>(
           "/suggest/hint",
           {
             params: {
               q,
               limit: 5,
-              loc: loc && loc !== "Toàn quốc" ? loc : undefined, // 👈 gửi loc nếu có
+              loc: loc && loc !== "Toàn quốc" ? loc : undefined,
             },
             signal: controller.signal,
           }
         );
         if (!alive) return;
+
         const next: SuggestItem[] = [
           ...data.jobs.map((j) => ({
             section: "jobs" as const,
@@ -254,6 +301,7 @@ export default function HeroPageClient() {
             label: c.name,
           })),
         ];
+
         setSuggestItems(next);
         setOpenSuggest(next.length > 0);
         setHi(-1);
@@ -265,11 +313,12 @@ export default function HeroPageClient() {
         if (alive) setLoadingSuggest(false);
       }
     })();
+
     return () => {
       alive = false;
       controller.abort();
     };
-  }, [debouncedKeyword, axiosSuggest, location]);
+  }, [debouncedKeyword, axiosPublic, location]);
 
   const pick = (item?: SuggestItem) => {
     const params = new URLSearchParams();
@@ -286,7 +335,6 @@ export default function HeroPageClient() {
     if (loc && loc !== "Toàn quốc") params.set("loc", loc);
 
     const url = params.toString() ? `/search?${params.toString()}` : "/search";
-    console.log("url", url);
     try {
       router.push(url);
     } catch {
@@ -326,14 +374,52 @@ export default function HeroPageClient() {
     }
   };
 
-  const jobsTotal = useCountUp(51191);
-  const jobsToday = useCountUp(923);
+  const today = useMemo(
+    () =>
+      new Date().toLocaleDateString("vi-VN", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+      }),
+    []
+  );
+
+  // ===== Video settings (hardcode) =====
+  const videoUrl = "https://www.youtube.com/watch?v=5y9EYHhAwPs";
+  const isYouTube = !!getYouTubeId(videoUrl);
+  const isFileVideo = /\.(mp4|webm|ogg)(\?.*)?$/i.test(videoUrl);
+  const embedUrl = isYouTube ? toYouTubeEmbed(videoUrl) : videoUrl;
+  const mime = isFileVideo
+    ? videoUrl.endsWith(".webm")
+      ? "video/webm"
+      : videoUrl.endsWith(".ogg")
+        ? "video/ogg"
+        : "video/mp4"
+    : undefined;
+
+  const [muted, setMuted] = useState(true);
+  const [playing, setPlaying] = useState(true);
+  const [videoError, setVideoError] = useState<string | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+
+  useEffect(() => {
+    if (isYouTube) return;
+    const el = videoRef.current;
+    if (!el) return;
+    if (playing) el.play().catch(() => {});
+    else el.pause();
+    el.muted = muted;
+  }, [playing, muted, isYouTube]);
+
+  // stats count up from backend
+  const jobsTotal = useCountUp(stats.jobsTotal);
+  const jobsToday = useCountUp(stats.jobsToday);
 
   return (
     <div className="relative isolate w-full text-slate-900">
       <Bg />
 
-      {/* ===== Top heading ===== */}
+      {/* ===== Top heading (hardcode) ===== */}
       <div className="mx-auto max-w-7xl px-4 py-6 md:px-6 lg:px-8">
         <div className="flex items-center justify-between">
           <div className="text-2xl font-bold text-emerald-700">
@@ -376,7 +462,6 @@ export default function HeroPageClient() {
                   <div
                     className="max-h-80 overflow-auto py-2"
                     role="listbox"
-                    aria-label="Gợi ý"
                   >
                     {suggestItems.map((it, idx) => (
                       <button
@@ -386,7 +471,9 @@ export default function HeroPageClient() {
                         onMouseEnter={() => setHi(idx)}
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => pick(it)}
-                        className={`flex w-full items-center justify-between px-3 py-2 text-left text-sm ${hi === idx ? "bg-emerald-50" : ""}`}
+                        className={`flex w-full items-center justify-between px-3 py-2 text-left text-sm ${
+                          hi === idx ? "bg-emerald-50" : ""
+                        }`}
                       >
                         <span className="truncate">{it.label}</span>
                         <span className="ml-3 shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
@@ -404,7 +491,6 @@ export default function HeroPageClient() {
               )}
             </div>
 
-            {/* Divider dọc (md+) */}
             <div className="hidden h-8 w-px bg-slate-200 md:block" />
 
             {/* Ô địa điểm */}
@@ -432,7 +518,6 @@ export default function HeroPageClient() {
               </select>
             </div>
 
-            {/* Nút tìm kiếm */}
             <button
               type="submit"
               className="ml-auto min-h-[48px] rounded-2xl bg-emerald-600 px-4 text-white hover:bg-emerald-700 disabled:opacity-60"
@@ -443,7 +528,7 @@ export default function HeroPageClient() {
           </div>
         </form>
 
-        {/* Gợi ý chips */}
+        {/* ✅ Gợi ý chips (backend) */}
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <span className="text-sm text-slate-600">Gợi ý:</span>
           {tags.map((t) => (
@@ -459,7 +544,7 @@ export default function HeroPageClient() {
 
       {/* ===== Main content grid ===== */}
       <div className="mx-auto mt-6 grid max-w-7xl grid-cols-1 gap-6 px-4 md:px-6 lg:grid-cols-12 lg:px-8">
-        {/* Left categories */}
+        {/* Left categories (backend) */}
         <div className="col-span-12 rounded-2xl border border-slate-200 bg-white lg:col-span-4">
           <div className="p-4 pb-2">
             <h3 className="text-slate-800">Ngành nghề phổ biến</h3>
@@ -491,7 +576,7 @@ export default function HeroPageClient() {
           </div>
         </div>
 
-        {/* Right hero block (VIDEO + overlay + controls) */}
+        {/* Right hero block (hardcode) */}
         <div className="relative col-span-12 overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-emerald-50 to-teal-50 text-slate-900 lg:col-span-8">
           <div className="grid grid-cols-1 md:grid-cols-2">
             {/* Copy */}
@@ -505,22 +590,22 @@ export default function HeroPageClient() {
               </p>
               <div className="mt-5 flex items-center gap-3">
                 <button className="rounded-xl bg-emerald-600 px-4 py-2 text-white hover:bg-emerald-700">
-                  Bắt đầu ngay
+                  <Link href={"/auth/login"}>Bắt đầu ngay</Link>
                 </button>
                 <button className="rounded-xl bg-emerald-50 px-4 py-2 text-emerald-700 hover:bg-emerald-100">
-                  Tìm hiểu thêm
+                  <Link href={"/auth/login"}>Tìm hiểu thêm</Link>
                 </button>
               </div>
 
-              <div className="mt-6 flex items-center gap-3">
-                <div className="h-10 w-10 rounded-full border-2 border-slate-200 bg-gradient-to-br from-slate-100 to-white" />
-                <div>
-                  <p className="text-sm text-slate-800">Welcome onboard!</p>
-                  <p className="text-xs text-slate-600">
-                    1,2M+ ứng viên đã tham gia
-                  </p>
-                </div>
-              </div>
+              {/*<div className="mt-6 flex items-center gap-3">*/}
+              {/*  <div className="h-10 w-10 rounded-full border-2 border-slate-200 bg-gradient-to-br from-slate-100 to-white" />*/}
+              {/*  <div>*/}
+              {/*    <p className="text-sm text-slate-800">Welcome onboard!</p>*/}
+              {/*    <p className="text-xs text-slate-600">*/}
+              {/*      1,2M+ ứng viên đã tham gia*/}
+              {/*    </p>*/}
+              {/*  </div>*/}
+              {/*</div>*/}
             </div>
 
             {/* Visual: VIDEO / YOUTUBE */}
@@ -559,10 +644,8 @@ export default function HeroPageClient() {
                 </video>
               )}
 
-              {/* subtle light overlay */}
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-white/50 via-transparent to-transparent" />
 
-              {/* Controls overlay for file video */}
               {!isYouTube && (
                 <div className="absolute inset-0 flex items-center justify-center gap-3">
                   <button
@@ -592,16 +675,14 @@ export default function HeroPageClient() {
         </div>
       </div>
 
-      {/* ===== Stats strip ===== */}
+      {/* ===== Stats strip (backend) ===== */}
       <div className="mx-auto mt-6 max-w-7xl px-4 md:px-6 lg:px-8">
         <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4">
-          {/* Tiêu đề strip + icon */}
           <div className="inline-flex items-center gap-2 rounded-xl bg-emerald-100 px-3 py-2 text-emerald-700">
             <span aria-hidden>📈</span>
             <span className="text-sm">Thị trường việc làm hôm nay</span>
           </div>
 
-          {/* Ngày */}
           <div className="inline-flex items-center gap-2 rounded-xl bg-slate-100 px-3 py-2">
             <span aria-hidden>📅</span>
             <span className="text-sm text-slate-700">{today}</span>
@@ -609,7 +690,6 @@ export default function HeroPageClient() {
 
           <div className="h-6 w-px bg-slate-300" />
 
-          {/* Việc làm đang tuyển */}
           <div className="flex items-center gap-2">
             <span aria-hidden>💼</span>
             <div className="flex items-baseline gap-2">
@@ -624,7 +704,6 @@ export default function HeroPageClient() {
 
           <div className="h-6 w-px bg-slate-300" />
 
-          {/* Việc làm mới hôm nay */}
           <div className="flex items-center gap-2">
             <span aria-hidden>✨</span>
             <div className="flex items-baseline gap-2">
@@ -637,7 +716,6 @@ export default function HeroPageClient() {
             </div>
           </div>
 
-          {/* Icons phải */}
           <div className="ml-auto hidden items-center gap-3 md:flex">
             <div
               className="rounded-full bg-emerald-100 p-2"
@@ -655,7 +733,7 @@ export default function HeroPageClient() {
         </div>
       </div>
 
-      {/* ===== Feature grid ===== */}
+      {/* ===== Feature grid (marketing hardcode) ===== */}
       <div className="mx-auto mt-6 max-w-7xl px-4 md:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <FeatureCard

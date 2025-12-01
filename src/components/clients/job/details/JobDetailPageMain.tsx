@@ -108,20 +108,73 @@ export type JobMain = {
 
 export type GalleryItem = { id: number; src: string; alt?: string };
 
+// JobDetailPageMain.tsx
+
+type AiRecItem = {
+  jobPostId: number;
+  score: number;
+  reasons: string[];
+  matchedSignals: string[];
+  jobPost: {
+    id: number;
+    postedDate: string;
+    company?: { id: number; name: string; logoCompany?: string | null } | null;
+    jobDescription?: {
+      job?: {
+        nameJob?: string | null;
+        summaryJob?: string | null;
+        salaryFrom?: number | null;
+        salaryTo?: number | null;
+        currency?: string | null;
+      } | null;
+    } | null;
+  } | null;
+};
+
+function formatSalary(
+  from?: number | null,
+  to?: number | null,
+  currency?: string | null
+) {
+  if (!from && !to) return "Thoả thuận";
+  const fmt = (v: number) =>
+    new Intl.NumberFormat("vi-VN", {
+      style: "currency",
+      currency: (currency || "VND") as any,
+      maximumFractionDigits: 0,
+    }).format(v);
+  if (from && to) return `${fmt(from)} – ${fmt(to)}`;
+  if (from) return `Từ ${fmt(from)}`;
+  return `Đến ${fmt(to as number)}`;
+}
+
 export default function JobDetailPageMain({
   job,
   gallery = [],
   saved = false,
   showSidebar = true,
   onToggleSave,
+  aiRecs,
+  aiLoading,
 }: {
   job: JobMain;
   gallery?: GalleryItem[];
   saved?: boolean;
   showSidebar?: boolean;
   onToggleSave?: () => void;
+  aiRecs?: AiRecItem[] | null;
+  aiLoading?: boolean;
 }) {
   const [activeImg, setActiveImg] = useState<number | null>(null);
+  const [visibleRecCount, setVisibleRecCount] = useState(4);
+
+  // Mỗi lần nhận danh sách gợi ý mới thì reset lại số lượng hiển thị
+  useEffect(() => {
+    if (aiRecs && aiRecs.length > 0) {
+      setVisibleRecCount(Math.min(4, aiRecs.length));
+    }
+  }, [aiRecs]);
+
   const sections = useMemo(
     () =>
       [
@@ -136,6 +189,9 @@ export default function JobDetailPageMain({
       ] as const,
     []
   );
+
+  const totalAiRecs = aiRecs?.length ?? 0;
+  const visibleAiRecs = (aiRecs ?? []).slice(0, visibleRecCount);
 
   // Simple scrollspy
   const [current, setCurrent] = useState<string>(sections[0].id);
@@ -724,47 +780,210 @@ export default function JobDetailPageMain({
         </Section>
 
         {/* Related jobs */}
+        {/* Related jobs / Gợi ý việc làm cho user */}
         <Section
           id="goi-y"
           header={
             <SectionHeader
               icon={Lightbulb}
               title="Gợi ý việc làm tương tự"
-              description="Tham khảo thêm theo khu vực & mức lương"
+              description="Gợi ý cá nhân hoá dựa trên hồ sơ và lịch sử tương tác của bạn"
               hue="rose"
             />
           }
         >
           <Card>
-            <CardContent className="space-y-3 pt-4">
-              <RelatedJobItem
-                title="Quản Lý Nhà Hàng (Restaurant Manager)"
-                company="N.A.L Company"
-                location="Hồ Chí Minh"
-                salary="Thoả thuận"
-              />
-              <Separator />
-              <RelatedJobItem
-                title="Giám sát F&B"
-                company="Hệ thống BBQ Panda"
-                location="Gò Vấp"
-                salary="18–22 triệu"
-              />
-              <Separator />
-              <RelatedJobItem
-                title="Assistant Restaurant Manager"
-                company="Brand X"
-                location="Tân Phú"
-                salary="Thoả thuận"
-              />
-              <div className="pt-2">
-                <Button
-                  variant="secondary"
-                  className="w-full"
-                >
-                  Xem thêm
-                </Button>
-              </div>
+            <CardContent className="space-y-4 pt-4">
+              {/* Loading */}
+              {aiLoading && (
+                <div className="space-y-3">
+                  <p className="text-sm text-neutral-600">
+                    Đang tạo gợi ý bằng AI...
+                  </p>
+                  <div className="grid gap-3 md:grid-cols-2">
+                    {[1, 2].map((s) => (
+                      <div
+                        key={s}
+                        className="space-y-2 rounded-xl border bg-neutral-50 p-3"
+                      >
+                        <div className="h-4 w-3/4 animate-pulse rounded bg-neutral-200" />
+                        <div className="h-3 w-1/2 animate-pulse rounded bg-neutral-100" />
+                        <div className="h-3 w-full animate-pulse rounded bg-neutral-100" />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Không có gợi ý */}
+              {!aiLoading && totalAiRecs === 0 && (
+                <div className="text-sm text-neutral-600">
+                  Chưa có gợi ý phù hợp lúc này.
+                </div>
+              )}
+
+              {/* Có gợi ý */}
+              {!aiLoading && totalAiRecs > 0 && (
+                <>
+                  <div className="flex items-center justify-between text-xs text-neutral-500">
+                    <span>
+                      Hiển thị{" "}
+                      <span className="font-semibold text-neutral-900">
+                        {visibleAiRecs.length}
+                      </span>{" "}
+                      / {totalAiRecs} việc làm gợi ý cho bạn
+                    </span>
+                    <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-medium text-rose-700 ring-1 ring-rose-100">
+                      Gợi ý bởi AI
+                    </span>
+                  </div>
+
+                  <div className="grid gap-3 md:grid-cols-2">
+                    {visibleAiRecs.map((r) => {
+                      const p = r.jobPost;
+                      const j = p?.jobDescription?.job;
+                      const c = p?.company;
+
+                      if (!p || !j) return null;
+
+                      const salary = formatSalary(
+                        j.salaryFrom,
+                        j.salaryTo,
+                        j.currency
+                      );
+                      const matchPercent = Math.round((r.score ?? 0) * 100);
+                      const topReason = r.reasons?.[0];
+
+                      const location =
+                        (Array.isArray((c as any)?.location) &&
+                          (c as any).location[0]) ||
+                        ((c as any)?.location as string | undefined) ||
+                        job.location;
+
+                      return (
+                        <motion.div
+                          key={r.jobPostId}
+                          initial={{ opacity: 0, y: 6 }}
+                          whileInView={{ opacity: 1, y: 0 }}
+                          viewport={{ once: true, amount: 0.2 }}
+                          whileHover={{ y: -2, scale: 1.01 }}
+                          transition={{ duration: 0.2 }}
+                          className="group flex flex-col rounded-xl border bg-white/80 p-3 shadow-sm ring-1 ring-neutral-100 hover:border-rose-200 hover:ring-rose-100"
+                        >
+                          {/* Header: logo + tên job + % match */}
+                          <div className="flex items-start gap-2">
+                            <div className="relative mt-0.5 size-9 shrink-0 overflow-hidden rounded-lg bg-gradient-to-br from-rose-500 to-amber-400 text-xs font-semibold text-white">
+                              {c?.logoCompany ? (
+                                <Image
+                                  src={c.logoCompany}
+                                  alt={c.name ?? "Logo"}
+                                  fill
+                                  unoptimized
+                                  className="object-cover"
+                                />
+                              ) : (
+                                <div className="grid h-full w-full place-items-center">
+                                  <span>{letters(c?.name ?? "C")}</span>
+                                </div>
+                              )}
+                            </div>
+
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <Link
+                                href={`/jobs/details/${p.id}`}
+                                className="line-clamp-2 text-sm font-semibold text-neutral-900 hover:text-rose-700"
+                              >
+                                {j.nameJob ?? "Vị trí tuyển dụng"}
+                              </Link>
+
+                              <div className="flex flex-wrap items-center gap-1 text-xs text-neutral-600">
+                                <span className="inline-flex items-center gap-1">
+                                  <Building2 className="size-3" />
+                                  {c?.name ?? "—"}
+                                </span>
+                                <span className="h-1 w-1 rounded-full bg-neutral-300" />
+                                <span className="inline-flex items-center gap-1">
+                                  <MapPin className="size-3" />
+                                  <span className="line-clamp-1">
+                                    {location}
+                                  </span>
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="ml-2 flex flex-col items-end gap-1">
+                              <span className="text-xs font-semibold text-rose-700">
+                                {matchPercent}%
+                              </span>
+                              <div className="h-1.5 w-12 overflow-hidden rounded-full bg-neutral-100">
+                                <div
+                                  className="h-full rounded-full bg-gradient-to-r from-rose-500 to-amber-400"
+                                  style={{
+                                    width: `${Math.min(matchPercent, 100)}%`,
+                                  }}
+                                />
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Lương + ngày đăng */}
+                          <div className="mt-2 flex items-center justify-between gap-2 text-xs text-neutral-600">
+                            <span>{salary}</span>
+                            {p.postedDate && (
+                              <span className="text-[11px] text-neutral-500">
+                                Đăng{" "}
+                                {new Date(p.postedDate).toLocaleDateString(
+                                  "vi-VN"
+                                )}
+                              </span>
+                            )}
+                          </div>
+
+                          <Separator className="my-2" />
+
+                          {/* Lý do gợi ý */}
+                          {topReason && (
+                            <p className="line-clamp-2 text-xs text-neutral-700">
+                              {topReason}
+                            </p>
+                          )}
+
+                          {/* Matched signals */}
+                          {r.matchedSignals && r.matchedSignals.length > 0 && (
+                            <div className="mt-2 flex flex-wrap gap-1">
+                              {r.matchedSignals.slice(0, 3).map((sig) => (
+                                <span
+                                  key={sig}
+                                  className="rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-medium text-rose-700 ring-1 ring-rose-100"
+                                >
+                                  {sig}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </motion.div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Nút Xem thêm hoạt động đúng nghĩa */}
+                  {totalAiRecs > visibleAiRecs.length && (
+                    <div className="pt-1">
+                      <Button
+                        variant="secondary"
+                        className="w-full text-sm"
+                        onClick={() =>
+                          setVisibleRecCount((prev) =>
+                            Math.min(prev + 4, totalAiRecs)
+                          )
+                        }
+                      >
+                        Xem thêm gợi ý
+                      </Button>
+                    </div>
+                  )}
+                </>
+              )}
             </CardContent>
           </Card>
         </Section>

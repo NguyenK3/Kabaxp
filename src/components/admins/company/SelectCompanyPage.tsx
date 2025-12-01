@@ -140,21 +140,30 @@ export default function SelectCompanyPage() {
     // Xác định fallback + lấy nhiều next (?next=/a&next=/b...)
     const pathname =
       typeof window !== "undefined" ? window.location.pathname : "";
+    // const fallback = pathname.startsWith("/admin/subscriptions")
+    //   ? "/admin/subscriptions"
+    //   : pathname.startsWith("/admin/applications")
+    //     ? "/admin/applications"
+    //     : "/admin/jobs";
+
     const fallback = pathname.startsWith("/admin/subscriptions")
       ? "/admin/subscriptions"
       : pathname.startsWith("/admin/applications")
         ? "/admin/applications"
-        : "/admin/jobs";
+        : pathname.startsWith("/admin/jobs")
+          ? "/admin/jobs"
+          : "/admin";
 
     const allNext = sp.getAll("next"); // <-- nhiều next
     const primary = allNext[0] || fallback;
 
     // Thêm các trang bạn muốn “truyền sẵn” (tuỳ app)
     const extras = [
+      "/admin",
       "/admin/jobs",
       "/admin/applications",
       "/admin/subscriptions",
-      // "/admin/analytics",
+      "/companies/:companyId/ai-dashboard",
     ];
 
     // Hợp nhất, loại trùng, giữ thứ tự

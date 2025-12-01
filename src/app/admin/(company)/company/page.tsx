@@ -67,6 +67,7 @@ import {
 import { api } from "@/components/admins/company/api";
 import Link from "next/link";
 import { isEmployeeWithToken } from "@/components/admins/jobs/jobsApi";
+import TopNav from "@/components/admins/home/TopNav";
 
 // ===== Types (tối giản theo service) =====
 type UserLite = { id: number; displayName?: string | null };
@@ -1505,344 +1506,349 @@ export default function AdminCompaniesPage() {
   const [checkingId, setCheckingId] = useState<number | null>(null);
 
   return (
-    <div className="relative isolate min-h-[100svh] overflow-hidden">
-      <Aurora />
-      <section className="relative z-10 mx-auto w-full max-w-7xl px-4 pb-16 pt-12 sm:px-6 lg:px-8">
-        <div className="mb-6 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-          <div>
-            <motion.h1
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5 }}
-              className="bg-gradient-to-br from-cyan-400 via-fuchsia-400 to-amber-400 bg-clip-text text-3xl font-extrabold tracking-tight text-transparent sm:text-4xl"
-            >
-              Admin Companies
-            </motion.h1>
-            <p className="text-muted-foreground mt-1 text-sm">
-              Quản lý đầy đủ: CRUD, nhân sự, đối tác, review, job posts.
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            {/*<Link href="/admin/company/onboarding">*/}
-            {/*  <Button*/}
-            {/*    size="lg"*/}
-            {/*    className="gap-2"*/}
-            {/*  >*/}
-            {/*    <Plus className="h-4 w-4" /> Tạo công ty*/}
-            {/*  </Button>*/}
-            {/*</Link>*/}
-          </div>
-        </div>
-
-        <Card className="bg-background/70 relative overflow-hidden border shadow-xl">
-          <div className="absolute -inset-x-2 -bottom-2 -top-2 -z-10 rounded-3xl bg-gradient-to-r from-cyan-500 via-fuchsia-500 to-amber-500 opacity-25 blur-2xl" />
-          <CardHeader className="pb-2">
-            <div className="flex flex-col items-center justify-between gap-3 sm:flex-row sm:items-center">
-              <div className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4" />
-                <CardTitle className="text-base">Danh sách công ty</CardTitle>
-              </div>
-              <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-                <div className="relative w-full sm:w-[300px]">
-                  <Search className="text-muted-foreground absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2" />
-                  <Input
-                    value={q}
-                    onChange={(e) => {
-                      setPage(1);
-                      setQ(e.target.value);
-                    }}
-                    placeholder="Từ khoá (tên, overview)"
-                    className="pl-8"
-                  />
-                </div>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      className="gap-2"
-                    >
-                      <Filter className="h-4 w-4" /> Bộ lọc{" "}
-                      <ChevronDown className="h-4 w-4" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-[420px]">
-                    <div className="grid gap-3">
-                      <LabeledInput
-                        id="industry"
-                        label="Ngành"
-                        value={industry}
-                        onChange={(e) => {
-                          setPage(1);
-                          setIndustry(e.target.value);
-                        }}
-                        placeholder="Manufacturing…"
-                      />
-                      <div className="grid grid-cols-2 gap-3">
-                        <LabeledInput
-                          id="sizeMin"
-                          label="Quy mô từ"
-                          type="number"
-                          value={sizeMin}
-                          onChange={(e) => {
-                            setPage(1);
-                            setSizeMin(
-                              e.target.value === ""
-                                ? ""
-                                : e.target.valueAsNumber
-                            );
-                          }}
-                        />
-                        <LabeledInput
-                          id="sizeMax"
-                          label="đến"
-                          type="number"
-                          value={sizeMax}
-                          onChange={(e) => {
-                            setPage(1);
-                            setSizeMax(
-                              e.target.value === ""
-                                ? ""
-                                : e.target.valueAsNumber
-                            );
-                          }}
-                        />
-                      </div>
-                      <div className="grid grid-cols-2 gap-3">
-                        <LabeledInput
-                          id="foundedFrom"
-                          label="Năm TL từ"
-                          type="number"
-                          value={foundedFrom}
-                          onChange={(e) => {
-                            setPage(1);
-                            setFoundedFrom(
-                              e.target.value === ""
-                                ? ""
-                                : e.target.valueAsNumber
-                            );
-                          }}
-                        />
-                        <LabeledInput
-                          id="foundedTo"
-                          label="đến"
-                          type="number"
-                          value={foundedTo}
-                          onChange={(e) => {
-                            setPage(1);
-                            setFoundedTo(
-                              e.target.value === ""
-                                ? ""
-                                : e.target.valueAsNumber
-                            );
-                          }}
-                        />
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm">Bao gồm đã xoá</span>
-                        <Switch
-                          checked={includeDeleted}
-                          onCheckedChange={(v) => {
-                            setPage(1);
-                            setIncludeDeleted(v);
-                          }}
-                        />
-                      </div>
-                      <div className="grid grid-cols-2 gap-3">
-                        <div className="grid gap-2">
-                          <Label>Sắp xếp</Label>
-                          <Select
-                            value={sort}
-                            onValueChange={(v) => {
-                              setPage(1);
-                              setSort(v as any);
-                            }}
-                          >
-                            <SelectTrigger className="w-full">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="name:asc">Tên ↑</SelectItem>
-                              <SelectItem value="name:desc">Tên ↓</SelectItem>
-                              <SelectItem value="addedDate:asc">
-                                Ngày thêm ↑
-                              </SelectItem>
-                              <SelectItem value="addedDate:desc">
-                                Ngày thêm ↓
-                              </SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                        <div className="grid gap-2">
-                          <Label>Kích thước trang</Label>
-                          <Select
-                            value={String(pageSize)}
-                            onValueChange={(v) => {
-                              setPage(1);
-                              setPageSize(Number(v));
-                            }}
-                          >
-                            <SelectTrigger className="w-full">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="8">8</SelectItem>
-                              <SelectItem value="12">12</SelectItem>
-                              <SelectItem value="24">24</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      </div>
-                    </div>
-                  </PopoverContent>
-                </Popover>
-              </div>
+    <>
+      <TopNav />
+      <div className="relative isolate min-h-[100svh] overflow-hidden">
+        <Aurora />
+        <section className="relative z-10 mx-auto w-full max-w-7xl px-4 pb-16 pt-12 sm:px-6 lg:px-8">
+          <div className="mb-6 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+            <div>
+              <motion.h1
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5 }}
+                className="bg-gradient-to-br from-cyan-400 via-fuchsia-400 to-amber-400 bg-clip-text text-3xl font-extrabold tracking-tight text-transparent sm:text-4xl"
+              >
+                Admin Companies
+              </motion.h1>
+              <p className="text-muted-foreground mt-1 text-sm">
+                Quản lý đầy đủ: CRUD, nhân sự, đối tác, review, job posts.
+              </p>
             </div>
-          </CardHeader>
+            <div className="flex items-center gap-2">
+              {/*<Link href="/admin/company/onboarding">*/}
+              {/*  <Button*/}
+              {/*    size="lg"*/}
+              {/*    className="gap-2"*/}
+              {/*  >*/}
+              {/*    <Plus className="h-4 w-4" /> Tạo công ty*/}
+              {/*  </Button>*/}
+              {/*</Link>*/}
+            </div>
+          </div>
 
-          <CardContent>
-            {loading ? (
-              <div className="flex items-center justify-center py-12">
-                <Loader2 className="h-5 w-5 animate-spin" />
-              </div>
-            ) : (
-              <>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  <AnimatePresence>
-                    {items.map((c, idx) => (
-                      <motion.div
-                        key={c.id}
-                        layout
-                        initial={{ opacity: 0, y: 12 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.25, delay: idx * 0.02 }}
+          <Card className="bg-background/70 relative overflow-hidden border shadow-xl">
+            <div className="absolute -inset-x-2 -bottom-2 -top-2 -z-10 rounded-3xl bg-gradient-to-r from-cyan-500 via-fuchsia-500 to-amber-500 opacity-25 blur-2xl" />
+            <CardHeader className="pb-2">
+              <div className="flex flex-col items-center justify-between gap-3 sm:flex-row sm:items-center">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="h-4 w-4" />
+                  <CardTitle className="text-base">Danh sách công ty</CardTitle>
+                </div>
+                <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+                  <div className="relative w-full sm:w-[300px]">
+                    <Search className="text-muted-foreground absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2" />
+                    <Input
+                      value={q}
+                      onChange={(e) => {
+                        setPage(1);
+                        setQ(e.target.value);
+                      }}
+                      placeholder="Từ khoá (tên, overview)"
+                      className="pl-8"
+                    />
+                  </div>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className="gap-2"
                       >
-                        <Card className="bg-background/70 group overflow-hidden border">
-                          <div className="relative">
-                            {c.bannerCompany ? (
-                              <img
-                                src={c.bannerCompany}
-                                alt={c.name}
-                                className="h-24 w-full object-cover"
-                              />
-                            ) : (
-                              <div className="h-24 w-full bg-gradient-to-r from-cyan-500/30 via-fuchsia-500/30 to-amber-500/30" />
-                            )}
-                            <div className="from-background/70 absolute inset-0 bg-gradient-to-t to-transparent" />
-                            <div className="absolute -bottom-6 left-4">
-                              {c.logoCompany ? (
-                                <img
-                                  src={c.logoCompany}
-                                  alt={c.name}
-                                  className="bg-background h-12 w-12 rounded-lg border object-cover shadow"
-                                />
-                              ) : null}
-                            </div>
+                        <Filter className="h-4 w-4" /> Bộ lọc{" "}
+                        <ChevronDown className="h-4 w-4" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[420px]">
+                      <div className="grid gap-3">
+                        <LabeledInput
+                          id="industry"
+                          label="Ngành"
+                          value={industry}
+                          onChange={(e) => {
+                            setPage(1);
+                            setIndustry(e.target.value);
+                          }}
+                          placeholder="Manufacturing…"
+                        />
+                        <div className="grid grid-cols-2 gap-3">
+                          <LabeledInput
+                            id="sizeMin"
+                            label="Quy mô từ"
+                            type="number"
+                            value={sizeMin}
+                            onChange={(e) => {
+                              setPage(1);
+                              setSizeMin(
+                                e.target.value === ""
+                                  ? ""
+                                  : e.target.valueAsNumber
+                              );
+                            }}
+                          />
+                          <LabeledInput
+                            id="sizeMax"
+                            label="đến"
+                            type="number"
+                            value={sizeMax}
+                            onChange={(e) => {
+                              setPage(1);
+                              setSizeMax(
+                                e.target.value === ""
+                                  ? ""
+                                  : e.target.valueAsNumber
+                              );
+                            }}
+                          />
+                        </div>
+                        <div className="grid grid-cols-2 gap-3">
+                          <LabeledInput
+                            id="foundedFrom"
+                            label="Năm TL từ"
+                            type="number"
+                            value={foundedFrom}
+                            onChange={(e) => {
+                              setPage(1);
+                              setFoundedFrom(
+                                e.target.value === ""
+                                  ? ""
+                                  : e.target.valueAsNumber
+                              );
+                            }}
+                          />
+                          <LabeledInput
+                            id="foundedTo"
+                            label="đến"
+                            type="number"
+                            value={foundedTo}
+                            onChange={(e) => {
+                              setPage(1);
+                              setFoundedTo(
+                                e.target.value === ""
+                                  ? ""
+                                  : e.target.valueAsNumber
+                              );
+                            }}
+                          />
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm">Bao gồm đã xoá</span>
+                          <Switch
+                            checked={includeDeleted}
+                            onCheckedChange={(v) => {
+                              setPage(1);
+                              setIncludeDeleted(v);
+                            }}
+                          />
+                        </div>
+                        <div className="grid grid-cols-2 gap-3">
+                          <div className="grid gap-2">
+                            <Label>Sắp xếp</Label>
+                            <Select
+                              value={sort}
+                              onValueChange={(v) => {
+                                setPage(1);
+                                setSort(v as any);
+                              }}
+                            >
+                              <SelectTrigger className="w-full">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="name:asc">Tên ↑</SelectItem>
+                                <SelectItem value="name:desc">Tên ↓</SelectItem>
+                                <SelectItem value="addedDate:asc">
+                                  Ngày thêm ↑
+                                </SelectItem>
+                                <SelectItem value="addedDate:desc">
+                                  Ngày thêm ↓
+                                </SelectItem>
+                              </SelectContent>
+                            </Select>
                           </div>
-                          <CardHeader className="pl-20 pt-8">
-                            <CardTitle className="line-clamp-1 flex items-center gap-2 text-base">
-                              <Building2 className="h-4 w-4" /> {c.name}{" "}
-                              {c.deletedDate ? (
-                                <Badge variant="destructive">Đã xoá</Badge>
-                              ) : null}
-                            </CardTitle>
-                            <CardDescription className="line-clamp-1">
-                              {c.industryCompany || "—"} •{" "}
-                              {c.sizeCompany ? `${c.sizeCompany} nhân sự` : "—"}
-                            </CardDescription>
-                          </CardHeader>
-                          <CardFooter className="flex items-center justify-between">
-                            <div className="text-muted-foreground text-xs">
-                              {c.foundedYear
-                                ? `Thành lập ${c.foundedYear}`
-                                : ""}
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                className="gap-2"
-                                disabled={checkingId === c.id} // khoá khi đang kiểm tra
-                                onClick={async () => {
-                                  setCheckingId(c.id);
-                                  const ok = await isEmployeeWithToken(c.id);
-                                  setCheckingId(null);
-
-                                  if (!ok) {
-                                    toast.error(
-                                      "Bạn không thuộc công ty này, không thể tiếp tục."
-                                    );
-                                    return; // CHẶN điều hướng/mở chi tiết
-                                  }
-
-                                  setDetailId(c.id);
-                                  setDetailOpen(true);
-                                }}
-                              >
-                                {checkingId === c.id ? (
-                                  <>
-                                    <Loader2 className="h-4 w-4 animate-spin" />
-                                    Đang kiểm tra…
-                                  </>
-                                ) : (
-                                  <>
-                                    Chi tiết{" "}
-                                    <ChevronRight className="h-4 w-4" />
-                                  </>
-                                )}
-                              </Button>
-                            </div>
-                          </CardFooter>
-                        </Card>
-                      </motion.div>
-                    ))}
-                  </AnimatePresence>
+                          <div className="grid gap-2">
+                            <Label>Kích thước trang</Label>
+                            <Select
+                              value={String(pageSize)}
+                              onValueChange={(v) => {
+                                setPage(1);
+                                setPageSize(Number(v));
+                              }}
+                            >
+                              <SelectTrigger className="w-full">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="8">8</SelectItem>
+                                <SelectItem value="12">12</SelectItem>
+                                <SelectItem value="24">24</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+                      </div>
+                    </PopoverContent>
+                  </Popover>
                 </div>
-                {items.length === 0 && (
-                  <div className="text-muted-foreground py-10 text-center text-sm">
-                    Không có công ty nào
-                  </div>
-                )}
-                <div className="mt-6 flex items-center justify-between">
-                  <div className="text-muted-foreground text-xs">
-                    Trang {page}/{totalPages} • Tổng {data?.total ?? 0}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={page <= 1}
-                      onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    >
-                      Trước
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={page >= totalPages}
-                      onClick={() =>
-                        setPage((p) => Math.min(totalPages, p + 1))
-                      }
-                    >
-                      Sau
-                    </Button>
-                  </div>
-                </div>
-              </>
-            )}
-          </CardContent>
-        </Card>
-      </section>
+              </div>
+            </CardHeader>
 
-      <CompanyDetailDialog
-        id={detailId}
-        open={detailOpen}
-        onOpenChange={(o) => {
-          setDetailOpen(o);
-          if (!o) {
-            fetchList();
-          }
-        }}
-      />
-    </div>
+            <CardContent>
+              {loading ? (
+                <div className="flex items-center justify-center py-12">
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                </div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <AnimatePresence>
+                      {items.map((c, idx) => (
+                        <motion.div
+                          key={c.id}
+                          layout
+                          initial={{ opacity: 0, y: 12 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.25, delay: idx * 0.02 }}
+                        >
+                          <Card className="bg-background/70 group overflow-hidden border">
+                            <div className="relative">
+                              {c.bannerCompany ? (
+                                <img
+                                  src={c.bannerCompany}
+                                  alt={c.name}
+                                  className="h-24 w-full object-cover"
+                                />
+                              ) : (
+                                <div className="h-24 w-full bg-gradient-to-r from-cyan-500/30 via-fuchsia-500/30 to-amber-500/30" />
+                              )}
+                              <div className="from-background/70 absolute inset-0 bg-gradient-to-t to-transparent" />
+                              <div className="absolute -bottom-6 left-4">
+                                {c.logoCompany ? (
+                                  <img
+                                    src={c.logoCompany}
+                                    alt={c.name}
+                                    className="bg-background h-12 w-12 rounded-lg border object-cover shadow"
+                                  />
+                                ) : null}
+                              </div>
+                            </div>
+                            <CardHeader className="pl-20 pt-8">
+                              <CardTitle className="line-clamp-1 flex items-center gap-2 text-base">
+                                <Building2 className="h-4 w-4" /> {c.name}{" "}
+                                {c.deletedDate ? (
+                                  <Badge variant="destructive">Đã xoá</Badge>
+                                ) : null}
+                              </CardTitle>
+                              <CardDescription className="line-clamp-1">
+                                {c.industryCompany || "—"} •{" "}
+                                {c.sizeCompany
+                                  ? `${c.sizeCompany} nhân sự`
+                                  : "—"}
+                              </CardDescription>
+                            </CardHeader>
+                            <CardFooter className="flex items-center justify-between">
+                              <div className="text-muted-foreground text-xs">
+                                {c.foundedYear
+                                  ? `Thành lập ${c.foundedYear}`
+                                  : ""}
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="gap-2"
+                                  disabled={checkingId === c.id} // khoá khi đang kiểm tra
+                                  onClick={async () => {
+                                    setCheckingId(c.id);
+                                    const ok = await isEmployeeWithToken(c.id);
+                                    setCheckingId(null);
+
+                                    if (!ok) {
+                                      toast.error(
+                                        "Bạn không thuộc công ty này, không thể tiếp tục."
+                                      );
+                                      return; // CHẶN điều hướng/mở chi tiết
+                                    }
+
+                                    setDetailId(c.id);
+                                    setDetailOpen(true);
+                                  }}
+                                >
+                                  {checkingId === c.id ? (
+                                    <>
+                                      <Loader2 className="h-4 w-4 animate-spin" />
+                                      Đang kiểm tra…
+                                    </>
+                                  ) : (
+                                    <>
+                                      Chi tiết{" "}
+                                      <ChevronRight className="h-4 w-4" />
+                                    </>
+                                  )}
+                                </Button>
+                              </div>
+                            </CardFooter>
+                          </Card>
+                        </motion.div>
+                      ))}
+                    </AnimatePresence>
+                  </div>
+                  {items.length === 0 && (
+                    <div className="text-muted-foreground py-10 text-center text-sm">
+                      Không có công ty nào
+                    </div>
+                  )}
+                  <div className="mt-6 flex items-center justify-between">
+                    <div className="text-muted-foreground text-xs">
+                      Trang {page}/{totalPages} • Tổng {data?.total ?? 0}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={page <= 1}
+                        onClick={() => setPage((p) => Math.max(1, p - 1))}
+                      >
+                        Trước
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={page >= totalPages}
+                        onClick={() =>
+                          setPage((p) => Math.min(totalPages, p + 1))
+                        }
+                      >
+                        Sau
+                      </Button>
+                    </div>
+                  </div>
+                </>
+              )}
+            </CardContent>
+          </Card>
+        </section>
+
+        <CompanyDetailDialog
+          id={detailId}
+          open={detailOpen}
+          onOpenChange={(o) => {
+            setDetailOpen(o);
+            if (!o) {
+              fetchList();
+            }
+          }}
+        />
+      </div>
+    </>
   );
 }

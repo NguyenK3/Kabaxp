@@ -87,6 +87,7 @@ export async function getJson<T>(
       Accept: "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
+    credentials: "include", // nếu backend dùng cookie
     cache: "no-store",
     next: { revalidate: 0 },
     signal: opts.signal,

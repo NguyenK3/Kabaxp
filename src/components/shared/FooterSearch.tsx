@@ -1,14 +1,25 @@
 "use client";
 
-import LogoDisplay from "@/components/clients/atoms/search/LogoDisplay";
 import Link from "next/link";
+import Image from "next/image";
+import { motion } from "motion/react";
+import {
+  Facebook,
+  Linkedin,
+  Twitter,
+  Youtube,
+  Mail,
+  ArrowRight,
+} from "lucide-react";
+
+import LogoDisplay from "@/components/clients/atoms/search/LogoDisplay";
 import TextDisplay from "@/components/clients/atoms/search/TextDisplay";
-import EcosystemProductCard from "@/components/clients/molecules/search/EcosystemProductCard";
 import SocialMediaButton from "@/components/clients/molecules/search/SocialMediaButton";
 import FooterLinkColumn from "@/components/clients/molecules/search/FooterLinkColumn";
-import { Image } from "@heroui/react";
-import { Facebook, Linkedin, Twitter, Youtube } from "lucide-react";
-import { motion } from "motion/react";
+
+// shadcn-ui
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 const FooterSearch = () => {
   const aboutLinks = [
@@ -55,74 +66,116 @@ const FooterSearch = () => {
     { label: "MI Test", href: "#" },
   ];
 
-  const ecosystemProducts = [
-    {
-      name: "Kabaxp.com",
-      description: "Smart recruitment technology platform Kabaxp.com",
-      image: "/placeholder.svg?height=80&width=80",
-    },
-    {
-      name: "HappyTime.ai",
-      description: "Employee experience and management platform HappyTime.ai",
-      image: "/placeholder.svg?height=80&width=80",
-    },
-    {
-      name: "TestCenter.ai",
-      description:
-        "Employee assessment and skill evaluation platform TestCenter.ai",
-      image: "/placeholder.svg?height=80&width=80",
-    },
-    {
-      name: "SHiring.ai",
-      description:
-        "High-performance recruitment management solution SHiring.ai",
-      image: "/placeholder.svg?height=80&width=80",
-    },
-  ];
-
   const footerVariants = {
-    hidden: { opacity: 0, y: 50 },
+    hidden: { opacity: 0, y: 24 },
     show: {
       opacity: 1,
       y: 0,
       transition: {
-        duration: 0.8,
-        staggerChildren: 0.15,
-        delayChildren: 0.3,
+        duration: 0.6,
+        staggerChildren: 0.12,
+        delayChildren: 0.2,
       },
     },
   };
 
   return (
-    <footer className="border-t border-amber-50 bg-white py-12 md:py-20">
+    <footer className="border-t border-slate-200 bg-gradient-to-b from-slate-900 via-slate-950 to-black text-slate-100">
       <motion.div
-        className="container mx-auto px-4 md:px-6"
+        className="mx-auto flex max-w-6xl flex-col gap-10 px-4 py-10 md:gap-12 md:px-6 md:py-14 lg:py-16"
         variants={footerVariants}
         initial="hidden"
         whileInView="show"
-        viewport={{ once: true, amount: 0.2 }}
+        viewport={{ once: true, amount: 0.3 }}
       >
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-4">
-          <div className="space-y-4">
+        {/* Top CTA strip */}
+        <motion.div className="relative overflow-hidden rounded-2xl border border-slate-700/60 bg-gradient-to-r from-indigo-600/80 via-indigo-500/80 to-sky-500/80 p-[1px] shadow-lg shadow-indigo-900/50">
+          <div className="relative flex flex-col gap-4 rounded-2xl bg-slate-950/90 px-4 py-4 md:flex-row md:items-center md:justify-between md:px-6 md:py-5">
+            <div className="space-y-1">
+              <TextDisplay
+                as="p"
+                className="text-[11px] font-semibold uppercase tracking-[0.16em] text-indigo-200"
+              >
+                Unlock your potential
+              </TextDisplay>
+              <TextDisplay
+                as="h2"
+                className="text-lg font-semibold md:text-xl"
+              >
+                Nhận bản tin việc làm chất và gợi ý từ Kabaxp AI
+              </TextDisplay>
+              <TextDisplay
+                as="p"
+                className="text-xs text-slate-300 md:text-sm"
+              >
+                Cập nhật sớm các cơ hội lương cao, việc làm phù hợp hồ sơ và
+                tips phát triển sự nghiệp mỗi tuần.
+              </TextDisplay>
+            </div>
+
+            <div className="w-full max-w-sm space-y-1">
+              <form
+                className="flex items-center gap-2 rounded-full bg-slate-900/80 px-2 py-1.5 ring-1 ring-slate-700"
+                onSubmit={(e) => e.preventDefault()}
+              >
+                <Mail className="ml-2 size-4 text-slate-400" />
+                <Input
+                  type="email"
+                  placeholder="Nhập email của bạn"
+                  className="h-8 flex-1 border-0 bg-transparent text-xs text-slate-100 placeholder:text-slate-500 focus-visible:ring-0 focus-visible:ring-offset-0"
+                />
+                <Button
+                  type="submit"
+                  size="sm"
+                  className="mr-1 inline-flex h-7 items-center gap-1 rounded-full bg-amber-400 px-3 text-[11px] font-semibold text-slate-900 shadow-sm hover:bg-amber-300"
+                >
+                  Đăng ký
+                  <ArrowRight className="size-3.5" />
+                </Button>
+              </form>
+              <p className="text-[10px] text-slate-400">
+                Bằng việc đăng ký, bạn đồng ý với{" "}
+                <button className="underline underline-offset-2">
+                  điều khoản bảo mật
+                </button>{" "}
+                của Kabaxp.
+              </p>
+            </div>
+          </div>
+        </motion.div>
+
+        {/* Main columns */}
+        <motion.div className="grid grid-cols-1 gap-10 md:grid-cols-[minmax(0,1.1fr),minmax(0,2fr)] lg:grid-cols-[minmax(0,1.2fr),minmax(0,2.2fr)]">
+          {/* Left: logo + description + social + app badges */}
+          <motion.div className="space-y-5 md:space-y-6">
             <Link
-              href="#"
+              href="/"
               className="flex items-center gap-2"
               prefetch={false}
             >
               <LogoDisplay
-                src="/placeholder.svg?height=40&width=120"
-                // alt="Kabaxp Logo"
-                width={120}
+                src="/images/footer/kabaxp-logo-light.png"
+                width={140}
                 height={40}
               />
             </Link>
+
             <TextDisplay
               as="p"
-              className="text-text-muted text-sm font-semibold"
+              className="text-sm font-semibold text-amber-100"
             >
               Unlock Your Potential - Achieve Success
             </TextDisplay>
-            <div className="flex gap-2">
+            <TextDisplay
+              as="p"
+              className="text-xs text-slate-300 md:text-sm"
+            >
+              Kabaxp là nền tảng công nghệ tuyển dụng và phát triển sự nghiệp,
+              giúp kết nối ứng viên chất lượng với những cơ hội tốt nhất từ nhà
+              tuyển dụng hàng đầu.
+            </TextDisplay>
+
+            <div className="flex flex-wrap items-center gap-3">
               <SocialMediaButton
                 icon={Facebook}
                 label="Facebook"
@@ -144,117 +197,156 @@ const FooterSearch = () => {
                 href="#"
               />
             </div>
-          </div>
 
-          <FooterLinkColumn
-            title="About Kabaxp"
-            links={aboutLinks}
-          />
+            <div className="space-y-2">
+              <TextDisplay
+                as="p"
+                className="text-[11px] font-medium uppercase tracking-[0.18em] text-slate-400"
+              >
+                Mobile apps
+              </TextDisplay>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="outline"
+                  className="inline-flex items-center gap-2 rounded-xl border-slate-700 bg-slate-900/80 px-3 py-2 text-[11px] text-slate-100 hover:border-amber-400 hover:bg-slate-900"
+                >
+                  <div className="relative h-7 w-7 overflow-hidden rounded-md bg-black">
+                    <Image
+                      src="/images/footer/App_Store.svg"
+                      alt="App Store"
+                      fill
+                      className="object-contain"
+                    />
+                  </div>
+                  <span className="flex flex-col text-left leading-tight">
+                    <span className="text-[9px] text-slate-400">Tải trên</span>
+                    <span className="text-[11px] font-semibold">App Store</span>
+                  </span>
+                </Button>
 
-          <div>
-            <FooterLinkColumn
-              title="Profile & CV"
-              links={profileCvLinks}
-            />
-            <TextDisplay
-              as="h3"
-              className="text-text-light mb-4 mt-6 text-lg font-semibold"
-            >
-              Partners
-            </TextDisplay>
-            <FooterLinkColumn
-              title=""
-              links={partnerLinks}
-            />
-          </div>
+                <Button
+                  variant="outline"
+                  className="inline-flex items-center gap-2 rounded-xl border-slate-700 bg-slate-900/80 px-3 py-2 text-[11px] text-slate-100 hover:border-amber-400 hover:bg-slate-900"
+                >
+                  <div className="relative h-7 w-7 overflow-hidden rounded-md bg-black">
+                    <Image
+                      src="/images/footer/playstore.png"
+                      alt="Google Play"
+                      fill
+                      className="object-contain"
+                    />
+                  </div>
+                  <span className="flex flex-col text-left leading-tight">
+                    <span className="text-[9px] text-slate-400">Tải trên</span>
+                    <span className="text-[11px] font-semibold">
+                      Google Play
+                    </span>
+                  </span>
+                </Button>
+              </div>
+            </div>
+          </motion.div>
 
-          <div>
-            <FooterLinkColumn
-              title="Career Building"
-              links={careerBuildingLinks}
-            />
-            <TextDisplay
-              as="h3"
-              className="text-text-light mb-4 mt-6 text-lg font-semibold"
-            >
-              Explore
-            </TextDisplay>
-            <FooterLinkColumn
-              title=""
-              links={exploreLinks}
-            />
-          </div>
-        </div>
-
-        <div className="mt-12 border-t border-white pt-8">
-          <TextDisplay
-            as="h3"
-            className="text-text-light mb-4 text-lg font-semibold"
-          >
-            Kabaxp Vietnam JSC
-          </TextDisplay>
-          <div className="text-text-muted grid grid-cols-1 gap-4 text-sm md:grid-cols-2 lg:grid-cols-3">
-            <TextDisplay as="p">
-              <span className="font-semibold">Business Registration No:</span>{" "}
-              0123456789
-            </TextDisplay>
-            <TextDisplay as="p">
-              <span className="font-semibold">
-                Employment Service License No:
-              </span>{" "}
-              18/SLĐTBXH-GP
-            </TextDisplay>
-            <TextDisplay as="p">
-              <span className="font-semibold">Hanoi Office:</span> F5 - HCMC
-              Branch, 1 Vo Van Ngan, Linh Trung Ward, Thu Duc City, Vietnam
-            </TextDisplay>
-            <TextDisplay as="p">
-              <span className="font-semibold">HCMC Branch:</span> Dali Building,
-              24C Phan Dang Luu, Gia Dinh Ward, HCMC, Vietnam
-            </TextDisplay>
-            <div className="flex items-center justify-center lg:col-span-1 lg:justify-end">
-              <Image
-                src="/placeholder.svg?height=100&width=100"
-                alt="QR Code"
-                width={100}
-                height={100}
-                className="h-24 w-24 rounded-lg border-2 border-amber-50 bg-white p-2"
+          {/* Right: link columns */}
+          <motion.div className="space-y-6">
+            <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
+              <FooterLinkColumn
+                title="About Kabaxp"
+                links={aboutLinks}
               />
+              <FooterLinkColumn
+                title="Profile & CV"
+                links={profileCvLinks}
+              />
+
+              <div className="space-y-4">
+                <FooterLinkColumn
+                  title="Partners"
+                  links={partnerLinks}
+                />
+              </div>
+
+              <div className="space-y-4">
+                <FooterLinkColumn
+                  title="Career Building"
+                  links={careerBuildingLinks}
+                />
+                <FooterLinkColumn
+                  title="Explore"
+                  links={exploreLinks}
+                />
+              </div>
+            </div>
+          </motion.div>
+        </motion.div>
+
+        {/* Company info + QR + bottom bar */}
+        <motion.div className="space-y-4 border-t border-slate-800 pt-6 md:pt-8">
+          <div className="grid grid-cols-1 gap-4 text-xs text-slate-300 md:grid-cols-[minmax(0,2.2fr),minmax(0,1fr)] md:text-sm">
+            <div className="space-y-2">
+              <TextDisplay
+                as="h3"
+                className="text-sm font-semibold text-slate-100 md:text-base"
+              >
+                Kabaxp Vietnam JSC
+              </TextDisplay>
+              <div className="grid grid-cols-1 gap-1 text-xs md:grid-cols-2 md:text-sm">
+                <TextDisplay as="p">
+                  <span className="font-semibold">
+                    Business Registration No:
+                  </span>{" "}
+                  0123456789
+                </TextDisplay>
+                <TextDisplay as="p">
+                  <span className="font-semibold">
+                    Employment Service License No:
+                  </span>{" "}
+                  18/SLĐTBXH-GP
+                </TextDisplay>
+                <TextDisplay as="p">
+                  <span className="font-semibold">Hanoi Office:</span> F5 - HCMC
+                  Branch, 1 Vo Van Ngan, Linh Trung Ward, Thu Duc City, Vietnam
+                </TextDisplay>
+                <TextDisplay as="p">
+                  <span className="font-semibold">HCMC Branch:</span> Dali
+                  Building, 24C Phan Dang Luu, Gia Dinh Ward, HCMC, Vietnam
+                </TextDisplay>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-start md:justify-end">
+              <div className="inline-flex flex-col items-center gap-1 rounded-2xl border border-slate-700 bg-slate-950 px-3 py-3">
+                <div className="relative h-20 w-20 overflow-hidden rounded-lg border border-slate-700 bg-white p-1">
+                  <Image
+                    src="/images/footer/app-qr.png"
+                    alt="QR Code"
+                    fill
+                    className="object-contain"
+                  />
+                </div>
+                <TextDisplay
+                  as="p"
+                  className="text-[11px] text-slate-400"
+                >
+                  Quét QR để mở Kabaxp
+                </TextDisplay>
+              </div>
             </div>
           </div>
-          <TextDisplay
-            as="p"
-            className="text-text-muted mt-2 text-right text-sm"
-          >
-            kabaxp.com
-          </TextDisplay>
-        </div>
 
-        <div className="mt-8">
-          <TextDisplay
-            as="h3"
-            className="text-text-light mb-4 text-lg font-semibold"
-          >
-            Kabaxp HR Tech Ecosystem
-          </TextDisplay>
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {ecosystemProducts.map((product, index) => (
-              <EcosystemProductCard
-                key={index}
-                name={product.name}
-                description={product.description}
-                image={product.image}
-              />
-            ))}
+          <div className="flex flex-col items-center justify-between gap-2 border-t border-slate-800 pt-4 text-[11px] text-slate-500 md:flex-row">
+            <TextDisplay as="p">
+              © 2014-{new Date().getFullYear()} Kabaxp Vietnam JSC. All rights
+              reserved.
+            </TextDisplay>
+            <TextDisplay
+              as="p"
+              className="font-medium text-slate-300"
+            >
+              kabaxp.com
+            </TextDisplay>
           </div>
-        </div>
-
-        <TextDisplay
-          as="p"
-          className="text-text-muted mt-12 text-center text-sm"
-        >
-          © 2014-2025 Kabaxp Vietnam JSC. All rights reserved.
-        </TextDisplay>
+        </motion.div>
       </motion.div>
     </footer>
   );

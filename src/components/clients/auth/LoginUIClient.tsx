@@ -507,9 +507,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
-import { setLoggedInFlag } from "@/components/clients/home/organisms/LoggedInControls";
 import { fetchJSON } from "@/components/clients/auth/lib/api";
-import { setAccessToken } from "@/api/token";
+import { setAccessToken, setRefreshToken } from "@/api/token";
 
 /* ---------------- Utils ---------------- */
 function getNextParam(sp: URLSearchParams | null | any) {
@@ -524,7 +523,7 @@ function withNext(href: string, next: string) {
 
 function appBase() {
   if (typeof window !== "undefined") return window.location.origin;
-  return process.env.NEXT_PUBLIC_APP_BASE || "http://localhost:3000";
+  return process.env.NEXT_PUBLIC_APP_BASE || "http://localhost:8080";
 }
 
 type StepKey = "auth" | "mfa";
@@ -617,21 +616,22 @@ export default function LoginUIClient() {
       });
 
       // Cố gắng lấy token theo nhiều dạng phổ biến
-      const token =
-        json?.token ||
-        json?.accessToken ||
-        json?.bearer ||
-        json?.refreshToken?.token ||
-        json.headers.get("x-access-token") ||
-        json.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ||
-        "";
-
-      if (token) setAccessToken(token);
+      // const token =
+      //   json?.token ||
+      //   json?.accessToken ||
+      //   json?.bearer ||
+      //   json?.refreshToken?.token ||
+      //   json.headers.get("x-access-token") ||
+      //   json.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ||
+      //   "";
+      // Backend trả { accessToken, refreshToken, mfaRequired? }
+      if (json?.accessToken) setAccessToken(json.accessToken);
+      if (json?.refreshToken) setRefreshToken(json.refreshToken);
 
       if (json?.mfaRequired) {
         setStep("mfa");
       } else {
-        setLoggedInFlag(true);
+        window.dispatchEvent(new Event("auth:changed"));
         router.push(next || "/");
       }
     } catch (err: any) {
@@ -676,12 +676,14 @@ export default function LoginUIClient() {
     try {
       const code = mfaCode.join("");
       if (code.length !== 6) throw new Error("Vui lòng nhập đủ 6 số.");
-      await fetchJSON("/auth/otp/verify", {
+      const json = await fetchJSON("/auth/otp/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ code }),
       });
-      setLoggedInFlag(true);
+      if (json?.accessToken) setAccessToken(json.accessToken);
+      if (json?.refreshToken) setRefreshToken(json.refreshToken);
+      window.dispatchEvent(new Event("auth:changed"));
       router.push(next || "/");
     } catch (err: any) {
       setError(err?.message ?? "Mã OTP không hợp lệ.");

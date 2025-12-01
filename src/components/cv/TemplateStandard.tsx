@@ -155,6 +155,75 @@ type RightSectionKey =
   | "certs"
   | "activities";
 
+type AiCvDesignOutput = {
+  themeColor: string;
+  fontFamily:
+    | "Be Vietnam Pro"
+    | "Inter"
+    | "Roboto"
+    | "Open Sans"
+    | "Merriweather";
+  fontSizePx: number;
+  lineHeight: number;
+  bgId: 0 | 1 | 2;
+  leftOrder: LeftSectionKey[];
+  rightOrder: RightSectionKey[];
+  displayName?: string;
+  description?: string;
+};
+
+type AiCvContentOutput = {
+  fullName?: string;
+  title?: string;
+  objective?: string;
+  contact?: {
+    phone?: string;
+    birthday?: string;
+    email?: string;
+    facebook?: string;
+    address?: string;
+    extra?: { label: string; value: string }[];
+  };
+  educations?: {
+    major: string;
+    start: string;
+    end: string;
+    school: string;
+    desc: string;
+  }[];
+  skills?: {
+    name: string;
+    level: Level; // "Cơ bản" | "Trung bình" | "Tốt" | "Thành thạo"
+  }[];
+  interests?: string[];
+  references?: { text: string }[];
+  experiences?: {
+    role: string;
+    start: string;
+    end: string;
+    company: string;
+    desc: string;
+  }[];
+  projects?: {
+    role: string;
+    name: string;
+    start: string;
+    end: string;
+    desc: string;
+  }[];
+  awards?: { time: string; title: string }[];
+  certs?: { time: string; name: string }[];
+  activities?: {
+    role: string;
+    org: string;
+    start: string;
+    end: string;
+    desc: string;
+  }[];
+};
+
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8080";
+
 export default function TemplateStandardPage() {
   // ===== Left =====
   const [fullName, setFullName] = useState("Nguyên Hoàng");
@@ -421,6 +490,199 @@ export default function TemplateStandardPage() {
   const [fontSizePx, setFontSizePx] = useState(16);
   const [lineHeight, setLineHeight] = useState(1.6);
   const [bgId, setBgId] = useState<number | string | null>(0);
+  const [designPrompt, setDesignPrompt] = useState("");
+  const [contentPrompt, setContentPrompt] = useState("");
+
+  async function handleAiDesign() {
+    if (!designPrompt.trim()) return;
+
+    const res = await fetch(`${API_BASE}/ai-cv/design-template`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        description: designPrompt,
+        styleHint: "corporate", // hoặc cho user chọn
+        language: "vi",
+      }),
+    });
+
+    if (!res.ok) {
+      // TODO: toast error
+      return;
+    }
+
+    const data: AiCvDesignOutput = await res.json();
+
+    // Áp tokens vào state
+    setThemeColor(
+      data.themeColor.startsWith("#") ? data.themeColor : `#${data.themeColor}`
+    );
+    setFontFamily(data.fontFamily);
+    setFontSizePx(data.fontSizePx);
+    setLineHeight(data.lineHeight);
+    setBgId(data.bgId);
+
+    setLeftOrder(data.leftOrder as LeftSectionKey[]);
+    setRightOrder(data.rightOrder as RightSectionKey[]);
+  }
+
+  async function handleAiFillContent() {
+    if (!contentPrompt.trim()) return;
+
+    const res = await fetch(`${API_BASE}/ai-cv/fill-content`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ description: contentPrompt }),
+    });
+
+    if (!res.ok) {
+      console.error("AI fill-content failed", await res.text());
+      return;
+    }
+
+    const data: AiCvContentOutput = await res.json();
+
+    // ===== Thông tin chung =====
+    if (data.fullName) setFullName(data.fullName);
+    if (data.title) setTitle(data.title);
+    if (data.objective) setObjective(data.objective);
+
+    // ===== Liên hệ =====
+    if (data.contact) {
+      setContact((prev) => ({
+        phone: data.contact?.phone ?? prev.phone,
+        birthday: data.contact?.birthday ?? prev.birthday,
+        email: data.contact?.email ?? prev.email,
+        facebook: data.contact?.facebook ?? prev.facebook,
+        address: data.contact?.address ?? prev.address,
+      }));
+
+      if (data.contact.extra && data.contact.extra.length) {
+        setExtraContacts(
+          data.contact.extra.map((e) => ({
+            id: mkId("ect"),
+            label: e.label,
+            value: e.value,
+          }))
+        );
+      }
+    }
+
+    // ===== Học vấn =====
+    if (data.educations && data.educations.length) {
+      setEducations(
+        data.educations.map((ed) => ({
+          id: mkId("edu"),
+          major: ed.major,
+          start: ed.start,
+          end: ed.end,
+          school: ed.school,
+          desc: ed.desc,
+        }))
+      );
+    }
+
+    // ===== Kỹ năng =====
+    if (data.skills && data.skills.length) {
+      const allowedLevels: Level[] = [
+        "Cơ bản",
+        "Trung bình",
+        "Tốt",
+        "Thành thạo",
+      ];
+      setSkills(
+        data.skills.map((s) => ({
+          id: mkId("s"),
+          name: s.name,
+          level: allowedLevels.includes(s.level) ? s.level : "Trung bình",
+        }))
+      );
+    }
+
+    // ===== Sở thích =====
+    if (data.interests && data.interests.length) {
+      setInterests(
+        data.interests.map((name) => ({
+          id: mkId("i"),
+          name,
+        }))
+      );
+    }
+
+    // ===== Người giới thiệu =====
+    if (data.references && data.references.length) {
+      setReferences(
+        data.references.map((r) => ({
+          id: mkId("ref"),
+          text: r.text,
+        }))
+      );
+    }
+
+    // ===== Kinh nghiệm =====
+    if (data.experiences && data.experiences.length) {
+      setExperiences(
+        data.experiences.map((ex) => ({
+          id: mkId("e"),
+          role: ex.role,
+          start: ex.start,
+          end: ex.end,
+          company: ex.company,
+          desc: ex.desc,
+        }))
+      );
+    }
+
+    // ===== Dự án =====
+    if (data.projects && data.projects.length) {
+      setProjects(
+        data.projects.map((pj) => ({
+          id: mkId("p"),
+          role: pj.role,
+          name: pj.name,
+          start: pj.start,
+          end: pj.end,
+          desc: pj.desc,
+        }))
+      );
+    }
+
+    // ===== Giải thưởng =====
+    if (data.awards && data.awards.length) {
+      setAwards(
+        data.awards.map((aw) => ({
+          id: mkId("a"),
+          time: aw.time,
+          title: aw.title,
+        }))
+      );
+    }
+
+    // ===== Chứng chỉ =====
+    if (data.certs && data.certs.length) {
+      setCerts(
+        data.certs.map((cc) => ({
+          id: mkId("c"),
+          time: cc.time,
+          name: cc.name,
+        }))
+      );
+    }
+
+    // ===== Hoạt động =====
+    if (data.activities && data.activities.length) {
+      setActivities(
+        data.activities.map((ac) => ({
+          id: mkId("h"),
+          role: ac.role,
+          org: ac.org,
+          start: ac.start,
+          end: ac.end,
+          desc: ac.desc,
+        }))
+      );
+    }
+  }
 
   // === NEW: Quản lý lịch sử bằng snapshot ===
   type Snap = {
@@ -852,6 +1114,33 @@ export default function TemplateStandardPage() {
         <section className="mx-auto max-w-[1200px] px-4 py-8">
           <div className="grid items-start gap-6 md:grid-cols-[300px_1fr]">
             <div className="md:sticky md:top-8">
+              <Textarea
+                value={designPrompt}
+                onChange={(e) => setDesignPrompt(e.target.value)}
+                placeholder="Mô tả giao diện bạn muốn: màu chính, cảm xúc, có avatar to/ nhỏ, ưu tiên kinh nghiệm hay học vấn..."
+                className="mt-4"
+              />
+              <button
+                type="button"
+                onClick={handleAiDesign}
+                className="mt-2 w-full rounded-md bg-emerald-600 px-3 py-2 text-sm font-medium text-white"
+              >
+                AI gợi ý bố cục & màu sắc
+              </button>
+              <Textarea
+                value={contentPrompt}
+                onChange={(e) => setContentPrompt(e.target.value)}
+                placeholder="Mô tả kinh nghiệm, kỹ năng, mục tiêu... để AI điền nội dung CV"
+                className="mt-4"
+              />
+              <button
+                type="button"
+                onClick={handleAiFillContent}
+                className="mt-2 w-full rounded-md bg-sky-600 px-3 py-2 text-sm font-medium text-white"
+              >
+                AI điền nội dung CV
+              </button>
+
               {leftPanel === "control" ? (
                 <ControlPanel
                   onSelect={(label) => {

@@ -17,8 +17,8 @@ export default function Home() {
         <BestJobsPage />
         <CompanyShowcase />
         <DashboardPage />
-        <AnalyticsCategories />
-        <AnalyticsLanding />
+        {/*<AnalyticsCategories />*/}
+        {/*<AnalyticsLanding />*/}
         {/*<section>*/}
         {/*  <Hero></Hero>*/}
         {/*</section>*/}

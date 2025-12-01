@@ -1,38 +1,32 @@
 "use client";
+
 import React from "react";
 import dynamic from "next/dynamic";
-import { useRouter } from "next/navigation"; // ⬅️ NEW
+import { useRouter } from "next/navigation";
 import { X, Search, Eye } from "lucide-react";
 
 /**
- * CV Templates Gallery – one page to browse & preview all 6 templates
- * - Bổ sung điều hướng sang trang edit /cv/[id]/edit
+ * Trang gallery chọn template CV
+ * - Xem nhanh (preview) TemplateStandard & TemplateTwo
+ * - Nút "Chỉnh sửa" điều hướng sang /cv/[id]/edit
  */
 
-// ==== Dynamic imports (client-only) for the 6 templates ====
+// ==== Dynamic imports (chỉ load ở client) ====
 const TemplateStandard = dynamic(() => import("./TemplateStandard"), {
   ssr: false,
 });
-const TemplateStandardTwo = dynamic(() => import("./TemplateStandardTwo"), {
+
+const TemplateTwo = dynamic(() => import("./TemplateTwo"), {
   ssr: false,
 });
-const TemplateThree = dynamic(() => import("./TemplateThree"), { ssr: false });
-const TemplateFour = dynamic(() => import("./TemplateFour"), { ssr: false });
-const TemplateFive = dynamic(() => import("./TemplateFive"), { ssr: false });
-const TemplateSix = dynamic(() => import("./TemplateSix"), { ssr: false });
 
 // ==== Types ====
-type Tag =
-  | "Tất cả"
-  | "Đơn giản"
-  | "Chuyên nghiệp"
-  | "Hiện đại"
-  | "Ấn tượng"
-  | "ATS"
-  | "Tiếng Việt";
+type Tag = "Tất cả" | "Đơn giản" | "Chuyên nghiệp" | "ATS" | "Tiếng Việt";
+
+type TemplateId = "std" | "std2";
 
 type TemplateItem = {
-  id: string;
+  id: TemplateId;
   name: string;
   subtitle: string;
   tags: Tag[];
@@ -44,8 +38,6 @@ const ALL_TAGS: Tag[] = [
   "Tất cả",
   "Đơn giản",
   "Chuyên nghiệp",
-  "Hiện đại",
-  "Ấn tượng",
   "ATS",
   "Tiếng Việt",
 ];
@@ -53,52 +45,24 @@ const ALL_TAGS: Tag[] = [
 const TEMPLATES: TemplateItem[] = [
   {
     id: "std",
-    name: "Tiêu chuẩn",
-    subtitle: "Gọn gàng, ATS",
+    name: "Tiêu chuẩn 1",
+    subtitle: "2 cột truyền thống, tối ưu ATS",
     tags: ["Đơn giản", "ATS", "Tiếng Việt"],
     Component: TemplateStandard,
   },
   {
     id: "std2",
     name: "Tiêu chuẩn 2",
-    subtitle: "Hai cột, tự phân trang",
+    subtitle: "Header nổi bật, 2 cột hiện đại",
     tags: ["Chuyên nghiệp", "ATS", "Tiếng Việt"],
-    Component: TemplateStandardTwo,
-  },
-  {
-    id: "modern1",
-    name: "Hiện đại 1",
-    subtitle: "Một cột thanh lịch",
-    tags: ["Hiện đại", "Tiếng Việt"],
-    Component: TemplateThree,
-  },
-  {
-    id: "modern2",
-    name: "Hiện đại 2",
-    subtitle: "Sidebar trái + main",
-    tags: ["Hiện đại", "Chuyên nghiệp", "Tiếng Việt"],
-    Component: TemplateFour,
-  },
-  {
-    id: "modern3",
-    name: "Hiện đại 3",
-    subtitle: "Timeline đẹp, tự dàn trang",
-    tags: ["Hiện đại", "Chuyên nghiệp", "Tiếng Việt"],
-    Component: TemplateFive,
-  },
-  {
-    id: "impress",
-    name: "Ấn tượng",
-    subtitle: "Hệ mặt trời (two-column auto-pagination)",
-    tags: ["Ấn tượng", "Hiện đại", "Tiếng Việt"],
-    Component: TemplateSix,
+    Component: TemplateTwo,
   },
 ];
 
-export default function CVTemplatesGallery() {
+export default function CVTemplatePage() {
   const [query, setQuery] = React.useState("");
   const [active, setActive] = React.useState<Tag>("Tất cả");
-  const [openId, setOpenId] = React.useState<string | null>(null);
+  const [openId, setOpenId] = React.useState<TemplateId | null>(null);
 
   const norm = (s: string) => s.toLowerCase();
 
@@ -121,11 +85,11 @@ export default function CVTemplatesGallery() {
         <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
           <div>
             <h1 className="text-2xl font-extrabold text-zinc-900">
-              Mẫu CV tiếng Việt, Anh, Nhật, Trung chuẩn 2025
+              Chọn mẫu CV để bắt đầu
             </h1>
             <p className="mt-1 text-zinc-600">
-              Tuyển chọn 6 mẫu CV đa dạng phong cách, giúp bạn tạo dấu ấn cá
-              nhân và kết nối mạnh mẽ hơn với nhà tuyển dụng.
+              2 mẫu CV tiêu chuẩn, hỗ trợ AI thiết kế & AI điền nội dung, tối ưu
+              ATS.
             </p>
           </div>
           <div className="relative">
@@ -151,7 +115,7 @@ export default function CVTemplatesGallery() {
               className={`rounded-full px-4 py-1 text-sm font-medium ring-1 ring-zinc-200 transition ${
                 active === tag
                   ? "bg-emerald-600 text-white ring-emerald-600"
-                  : "bg-white text-zinc-800 hover:bg-zinc-50"
+                  : "bg-white text-zinc-800 hover:bg-zinc-100"
               }`}
             >
               {tag}
@@ -159,7 +123,7 @@ export default function CVTemplatesGallery() {
           ))}
         </div>
 
-        {/* Grid */}
+        {/* Grid templates */}
         <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((t) => (
             <TemplateCard
@@ -186,7 +150,7 @@ export default function CVTemplatesGallery() {
   );
 }
 
-/* ================= Cards ================= */
+/* ================= Card từng template ================= */
 function TemplateCard({
   item,
   onOpen,
@@ -194,7 +158,7 @@ function TemplateCard({
   item: TemplateItem;
   onOpen: () => void;
 }) {
-  const router = useRouter(); // ⬅️ NEW
+  const router = useRouter();
 
   return (
     <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-zinc-200">
@@ -208,6 +172,7 @@ function TemplateCard({
         }}
       >
         <ScaledPreview Component={item.Component} />
+
         <div className="absolute right-3 top-3 flex gap-2">
           <button
             onClick={(e) => {
@@ -218,19 +183,19 @@ function TemplateCard({
           >
             <Eye size={14} /> Xem nhanh
           </button>
-          {/* NEW: Đi thẳng tới trang edit */}
+
           <button
             onClick={(e) => {
               e.stopPropagation();
               router.push(`/cv/${item.id}/edit`);
             }}
             className="inline-flex items-center gap-2 rounded-full bg-emerald-600 px-3 py-1 text-xs font-medium text-white hover:bg-emerald-700"
-            aria-label="Chỉnh sửa"
           >
             Chỉnh sửa
           </button>
         </div>
       </div>
+
       <div className="border-t border-zinc-100 p-4">
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -255,10 +220,11 @@ function TemplateCard({
   );
 }
 
-/* =============== Live Preview (big, inside modal) =============== */
+/* =============== Live Preview trong modal =============== */
 function LivePreview({ item }: { item: TemplateItem }) {
-  const router = useRouter(); // ⬅️ NEW cho nút Chỉnh sửa trong modal
+  const router = useRouter();
   const Comp = item.Component as any;
+
   return (
     <div>
       <div className="flex items-center justify-between">
@@ -280,7 +246,7 @@ function LivePreview({ item }: { item: TemplateItem }) {
   );
 }
 
-/* =============== ScaledPreview (card) ================= */
+/* =============== Preview thu nhỏ trong card =============== */
 function ScaledPreview({ Component }: { Component: React.ComponentType<any> }) {
   return (
     <div className="relative h-[380px] w-full overflow-hidden bg-zinc-50">
@@ -295,7 +261,7 @@ function ScaledPreview({ Component }: { Component: React.ComponentType<any> }) {
   );
 }
 
-/* ================== Modal ================== */
+/* ================== Modal generic ================== */
 function Modal({
   open,
   onClose,
@@ -306,6 +272,7 @@ function Modal({
   children: React.ReactNode;
 }) {
   if (!open) return null;
+
   return (
     <div className="fixed inset-0 z-[100] grid place-items-center">
       <div

@@ -989,6 +989,8 @@
 
 import ApplicationsAdmin from "@/components/admins/applications/ApplicationAdminPage";
 import { redirect } from "next/navigation";
+import TopNav from "@/components/admins/home/TopNav";
+import * as React from "react";
 
 const AdminApplicationPage = ({
   searchParams,
@@ -1002,7 +1004,12 @@ const AdminApplicationPage = ({
   if (!companyId) {
     redirect("/admin/applications/select-company");
   }
-  return <ApplicationsAdmin />;
+  return (
+    <>
+      <TopNav />
+      <ApplicationsAdmin />
+    </>
+  );
 };
 
 export default AdminApplicationPage;

@@ -1,12 +1,9 @@
-import TemplateStandardPage from "@/components/cv/TemplateStandard";
-import TemplateTwoPage from "@/components/cv/TemplateTwo";
+import CVTemplatePage from "@/components/cv/CVTemplatePage";
 
 const CVPage = () => {
   return (
     <>
-      {/*<CVTemplatesGallery />*/}
-      <TemplateStandardPage />
-      <TemplateTwoPage />
+      <CVTemplatePage />
     </>
   );
 };

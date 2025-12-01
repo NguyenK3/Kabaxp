@@ -1,915 +1,725 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { motion } from "motion/react";
+import * as React from "react";
+import { motion, AnimatePresence } from "motion/react";
+import { toast } from "sonner";
 import {
-  HeroUIProvider,
-  Button as HButton,
-  Chip as HChip,
-  Tabs,
-  Tab,
-  ScrollShadow,
-  Dropdown,
-  DropdownMenu,
-  DropdownItem,
-  DropdownTrigger,
-  Pagination,
-} from "@heroui/react";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import {
-  Briefcase,
-  ChevronLeft,
-  ChevronRight,
-  Plus,
   Star,
   ShieldCheck,
-  Settings,
-  Landmark,
-  Home,
-  Hammer,
-  Laptop,
-  CircleDollarSign,
-  ShoppingBag,
-  Cog,
+  Briefcase,
+  TrendingUp,
+  Building2,
+  ExternalLink,
+  Users,
+  Calendar,
+  MapPin,
+  Sparkles,
+  ChevronRight,
+  ChevronLeft,
+  ChevronRight as ChevronRightIcon,
 } from "lucide-react";
 
-// Bright layout using Tailwind v4.1 + motion/react + HeroUI v2.8 + shadcn/ui v0.9.5
-// Top navigation removed as requested.
+import { cn } from "@/lib/utils";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Progress } from "@/components/ui/progress";
+import Link from "next/link";
 
-const CATEGORIES = [
-  { key: "all", label: "Tất cả" },
-  { key: "banking", label: "Ngân hàng" },
-  { key: "realestate", label: "Bất động sản" },
-  { key: "construction", label: "Xây dựng" },
-  { key: "it", label: "IT - Phần mềm" },
-  { key: "finance", label: "Tài chính" },
-  { key: "fmcg", label: "Bán lẻ - FMCG" },
-  { key: "manufacturing", label: "Sản xuất" },
-];
-
-// Category → icon + color palette (no dynamic class names; keep Tailwind purge-safe)
-const CAT_META: Record<
-  string,
-  {
-    Icon: any;
-    grad: string;
-    ring: string;
-    text: string;
-    chipRing: string;
-    chipText: string;
-    badgeBg: string;
-    badgeText: string;
-  }
-> = {
-  banking: {
-    Icon: Landmark,
-    grad: "from-teal-400 to-teal-500",
-    ring: "ring-teal-200",
-    text: "text-teal-800",
-    chipRing: "ring-teal-200",
-    chipText: "text-teal-700",
-    badgeBg: "bg-teal-50",
-    badgeText: "text-teal-700",
-  },
-  realestate: {
-    Icon: Home,
-    grad: "from-cyan-400 to-cyan-600",
-    ring: "ring-cyan-200",
-    text: "text-cyan-800",
-    chipRing: "ring-cyan-200",
-    chipText: "text-cyan-700",
-    badgeBg: "bg-cyan-50",
-    badgeText: "text-cyan-700",
-  },
-  construction: {
-    Icon: Hammer,
-    grad: "from-amber-400 to-orange-500",
-    ring: "ring-amber-200",
-    text: "text-amber-800",
-    chipRing: "ring-amber-200",
-    chipText: "text-amber-700",
-    badgeBg: "bg-amber-50",
-    badgeText: "text-amber-700",
-  },
-  it: {
-    Icon: Laptop,
-    grad: "from-sky-400 to-indigo-500",
-    ring: "ring-sky-200",
-    text: "text-sky-800",
-    chipRing: "ring-sky-200",
-    chipText: "text-sky-700",
-    badgeBg: "bg-sky-50",
-    badgeText: "text-sky-700",
-  },
-  finance: {
-    Icon: CircleDollarSign,
-    grad: "from-emerald-400 to-emerald-500",
-    ring: "ring-emerald-200",
-    text: "text-emerald-800",
-    chipRing: "ring-emerald-200",
-    chipText: "text-emerald-700",
-    badgeBg: "bg-emerald-50",
-    badgeText: "text-emerald-700",
-  },
-  fmcg: {
-    Icon: ShoppingBag,
-    grad: "from-lime-400 to-green-500",
-    ring: "ring-lime-200",
-    text: "text-lime-800",
-    chipRing: "ring-lime-200",
-    chipText: "text-lime-700",
-    badgeBg: "bg-lime-50",
-    badgeText: "text-lime-700",
-  },
-  manufacturing: {
-    Icon: Cog,
-    grad: "from-violet-400 to-fuchsia-500",
-    ring: "ring-violet-200",
-    text: "text-violet-800",
-    chipRing: "ring-violet-200",
-    chipText: "text-violet-700",
-    badgeBg: "bg-violet-50",
-    badgeText: "text-violet-700",
-  },
-  default: {
-    Icon: Briefcase,
-    grad: "from-emerald-400 to-emerald-500",
-    ring: "ring-emerald-200",
-    text: "text-emerald-800",
-    chipRing: "ring-emerald-200",
-    chipText: "text-emerald-700",
-    badgeBg: "bg-emerald-50",
-    badgeText: "text-emerald-700",
-  },
+// ==============================
+// Types (match backend response)
+// hydrateCompanies() trả về:
+// [{ companyId, score, reasons, matchedSignals, company: {...full company} }]
+// ==============================
+type Company = {
+  id: number;
+  name: string;
+  logoCompany: unknown | null;
+  bannerCompany: unknown | null;
+  summaryCompany: string | null;
+  industryCompany: string | null;
+  typeCompany: string | null;
+  sizeCompany: number | null;
+  foundedYear: number | null;
+  location: unknown | null; // JsonB (string | {name|address} | string[])
+  link: string | null;
+  emailCompany: string | null;
 };
 
-const COMPANIES = [
-  {
-    id: "vps",
-    name: "CÔNG TY CỔ PHẦN CHỨNG KHOÁN VPS - CHI NHÁNH THÀNH PHỐ HỒ CHÍ MINH",
-    short: "VPS",
-    industry: "Chứng khoán",
-    jobs: 5,
-    category: "finance",
-    featured: true,
-    pro: true,
-    logo: "https://placehold.co/96x96/16a34a/ffffff?text=VPS",
-  },
-  {
-    id: "shg",
-    name: "CÔNG TY CỔ PHẦN TẬP ĐOÀN SƠN HÀ XANH",
-    short: "SHG",
-    industry: "Sản xuất",
-    jobs: 6,
-    category: "manufacturing",
-    featured: true,
-    logo: "https://placehold.co/96x96/7c3aed/ffffff?text=SHG",
-  },
-  {
-    id: "th",
-    name: "CÔNG TY CỔ PHẦN CHUỖI THỰC PHẨM TH",
-    short: "TH",
-    industry: "Bán lẻ - Hàng tiêu dùng - FMCG",
-    jobs: 17,
-    category: "fmcg",
-    featured: true,
-    logo: "https://placehold.co/96x96/22c55e/ffffff?text=TH",
-  },
-  {
-    id: "anphat",
-    name: "CÔNG TY TNHH THƯƠNG MẠI DỊCH VỤ TIN HỌC AN PHÁT",
-    short: "ANPHAT",
-    industry: "IT - Phần cứng",
-    jobs: 2,
-    category: "it",
-    logo: "https://placehold.co/96x96/0284c7/ffffff?text=AP",
-  },
-  {
-    id: "mdlz",
-    name: "CÔNG TY CỔ PHẦN MONDELEZ KINH ĐÔ VIỆT NAM",
-    short: "MDLZ",
-    industry: "Sản xuất",
-    jobs: 1,
-    category: "manufacturing",
-    logo: "https://placehold.co/96x96/7c3aed/ffffff?text=MD",
-  },
-  {
-    id: "shb",
-    name: "NGÂN HÀNG TNHH MTV SHINHAN VIỆT NAM",
-    short: "Shinhan Bank",
-    industry: "Ngân hàng",
-    jobs: 44,
-    category: "banking",
-    featured: true,
-    logo: "https://placehold.co/96x96/14b8a6/ffffff?text=SHB",
-  },
-  {
-    id: "ctin",
-    name: "CÔNG TY CỔ PHẦN VIỄN THÔNG - TIN HỌC BƯU ĐIỆN",
-    short: "CTIN",
-    industry: "Thông tin",
-    jobs: 1,
-    category: "it",
-    logo: "https://placehold.co/96x96/0284c7/ffffff?text=CT",
-  },
-  {
-    id: "pti",
-    name: "TẬP ĐOÀN DAI-ICHI LIFE",
-    short: "Dai-ichi Life",
-    industry: "Bảo hiểm",
-    jobs: 4,
-    category: "finance",
-    logo: "https://placehold.co/96x96/16a34a/ffffff?text=DL",
-  },
-  {
-    id: "phutho",
-    name: "CÔNG TY CP DƯỢC LIỆU TRUNG ƯƠNG 2",
-    short: "Phuthopharma",
-    industry: "Dược phẩm / Y tế",
-    jobs: 1,
-    category: "manufacturing",
-    logo: "https://placehold.co/96x96/7c3aed/ffffff?text=PP",
-  },
-  {
-    id: "sfc",
-    name: "CÔNG TY TÀI CHÍNH TRÁCH NHIỆM HỮU HẠN MỘT THÀNH VIÊN",
-    short: "Shinhan Finance",
-    industry: "Tài chính",
-    jobs: 2,
-    category: "finance",
-    logo: "https://placehold.co/96x96/16a34a/ffffff?text=SF",
-  },
-];
+type AiCompanyRec = {
+  companyId: number;
+  score: number;
+  reasons: string[];
+  matchedSignals: string[];
+  company: Company | null;
+};
 
-function ProChip() {
-  return (
-    <HChip
-      size="sm"
-      radius="full"
-      variant="flat"
-      startContent={
-        <Star
-          className="size-3.5"
-          aria-hidden="true"
-        />
-      }
-      classNames={{
-        base: "inline-flex items-center gap-1 bg-neutral-50 px-2.5 py-1 ring-1 ring-neutral-200 shadow-sm",
-        content: "text-[12px] fonts-semibold leading-none text-neutral-700",
-      }}
-    >
-      Pro
-    </HChip>
-  );
+// ==============================
+// Helpers
+// ==============================
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8080";
+
+function getImageUrl(json: unknown | null | undefined): string | null {
+  if (!json) return null;
+  if (typeof json === "string") return json;
+  if (typeof json === "object" && json && "url" in json) {
+    const u = (json as any).url;
+    if (typeof u === "string") return u;
+  }
+  return null;
 }
 
-// Displays company logo (img) with graceful fallback to monogram
-function CompanyLogo({
-  company,
-  ring,
-  fallbackTextColor = "text-emerald-700",
-}: {
-  company: (typeof COMPANIES)[number];
-  ring: string;
-  fallbackTextColor?: string;
-}) {
-  const [ok, setOk] = useState(true);
-  return (
-    <div
-      className={`relative size-12 overflow-hidden rounded-xl bg-white ring-1 ${ring}`}
-    >
-      {company.logo && ok ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={company.logo}
-          alt={`${company.short} logo`}
-          className="size-full object-cover"
-          onError={() => setOk(false)}
-        />
-      ) : (
-        <div
-          className={`flex size-full items-center justify-center ${fallbackTextColor} font-extrabold`}
-        >
-          {company.short}
-        </div>
-      )}
-    </div>
-  );
+function shortName(name: string) {
+  return name
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase())
+    .join("");
 }
 
-// Unified, minimal meta pills (replaces scattered chips)
-function MetaPills({
-  jobs,
-  pro,
-  ring = "ring-neutral-200",
-}: {
-  jobs: number;
-  pro?: boolean;
-  ring?: string;
-}) {
-  const pillBase = `inline-flex items-center gap-1 rounded-full bg-neutral-50 px-2.5 py-1 text-[12px] font-medium text-neutral-700 ring-1 ${ring}`;
-  return (
-    <div className="flex min-h-[28px] flex-wrap items-center gap-2">
-      <span className={`${pillBase}`}>
-        <Briefcase className="size-3.5" /> {jobs} việc làm
-      </span>
-      {pro && (
-        <span className={`${pillBase} bg-white`}>
-          <Star className="size-3.5" /> Pro
-        </span>
-      )}
-      <span className={`${pillBase} bg-white`}>
-        <ShieldCheck className="size-3.5" /> Toàn thời gian
-      </span>
-    </div>
-  );
+function safeText(v: unknown, fallback = "Đang cập nhật") {
+  if (v == null) return fallback;
+  if (typeof v === "string" && v.trim().length === 0) return fallback;
+  return String(v);
 }
 
-// --- Spotlight card (neutral, prominent, aligned) ---
-function SpotlightCard({ company }: { company: (typeof COMPANIES)[number] }) {
-  const meta = CAT_META[company.category] ?? CAT_META.default;
-  const Icon = meta.Icon;
-  return (
-    <motion.div
-      layout
-      whileHover={{ y: -2 }}
-      className="flex-1"
-    >
-      <Card className="relative grid h-full w-fit max-w-fit grid-rows-[auto_1fr_auto] overflow-hidden rounded-2xl bg-white p-5 shadow-sm ring-1 ring-emerald-200 hover:shadow-md">
-        {/* accent bar */}
-        <div
-          aria-hidden
-          className="absolute bottom-3 left-0 top-3 w-1.5 rounded-r-full bg-emerald-500/90"
-        />
-
-        {/* Top content */}
-        <div className="flex items-start gap-4">
-          <CompanyLogo
-            company={company}
-            ring="ring-neutral-200"
-            fallbackTextColor="text-neutral-700"
-          />
-          <div className="min-w-0 flex-1">
-            <div className="flex min-h-5 items-center gap-1 text-neutral-500">
-              <Icon className="size-4" />
-              <span
-                className="truncate"
-                title={company.industry}
-              >
-                {company.industry}
-              </span>
-            </div>
-            <h3
-              className="mt-1 line-clamp-2 text-base font-semibold text-neutral-900"
-              title={company.name}
-            >
-              {company.name}
-            </h3>
-            <div className="mt-3">
-              <MetaPills
-                jobs={company.jobs}
-                pro={company.pro}
-                ring="ring-neutral-200"
-              />
-            </div>
-          </div>
-          {/* Right rail: Spotlight pill on top, Pro below it */}
-          <div className="ml-auto flex flex-col items-end gap-1">
-            <span className="inline-flex items-center gap-1 rounded-full bg-neutral-50 px-2 py-0.5 text-xs font-medium text-neutral-700 ring-1 ring-neutral-200">
-              <Icon className="size-3.5" />
-              Spotlight
-            </span>
-            {company.pro && <ProChip />}
-          </div>
-        </div>
-
-        {/* Spacer (auto row) handled by grid */}
-        <div />
-
-        {/* Bottom actions: aligned across all cards */}
-        <div className="flex items-center justify-end gap-2">
-          <Button className="h-8 rounded-full bg-emerald-600 px-3 text-xs text-white hover:bg-emerald-700">
-            <Plus className="mr-1 size-3.5" /> Theo dõi
-          </Button>
-          <Button
-            variant="outline"
-            className="h-8 rounded-full border-emerald-200 px-3 text-xs text-emerald-800 hover:bg-emerald-50"
-          >
-            <ShieldCheck className="mr-1 size-3.5" /> Trang
-          </Button>
-        </div>
-      </Card>
-    </motion.div>
-  );
+function pickLocation(loc: unknown): string {
+  if (!loc) return "N/A";
+  if (typeof loc === "string") return loc;
+  if (Array.isArray(loc)) {
+    const first = loc.find((x) => typeof x === "string" && x.trim());
+    return first ? String(first) : "N/A";
+  }
+  if (typeof loc === "object") {
+    const anyLoc = loc as any;
+    return (
+      (typeof anyLoc.name === "string" && anyLoc.name) ||
+      (typeof anyLoc.address === "string" && anyLoc.address) ||
+      "N/A"
+    );
+  }
+  return "N/A";
 }
 
-// --- Standard company card (aligned with spotlight) ---
-function CompanyCard({ c }: { c: (typeof COMPANIES)[number] }) {
-  const meta = CAT_META[c.category] ?? CAT_META.default;
-  const Icon = meta.Icon;
+const fadeUp = {
+  hidden: { opacity: 0, y: 14 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.35 } },
+};
+
+// score -> color
+function scoreTint(score: number) {
+  if (score >= 0.85) return "from-emerald-500 to-cyan-500";
+  if (score >= 0.7) return "from-sky-500 to-indigo-500";
+  return "from-amber-500 to-orange-500";
+}
+
+// ==============================
+// UI pieces
+// ==============================
+function AiScoreBadge({ score }: { score: number }) {
+  const pct = Math.round(score * 100);
   return (
-    <motion.div
-      layout
-      initial={{ opacity: 0, y: 12 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-60px" }}
-      whileHover={{ y: -2 }}
-      className="group h-full"
-    >
-      <Card
-        className={`grid h-full grid-rows-[auto_1fr_auto] overflow-hidden rounded-2xl bg-white p-5 ring-1 ${meta.ring} transition-[box-shadow,transform] hover:shadow-md`}
+    <div className="flex items-center gap-2">
+      <div
+        className={cn(
+          "inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm",
+          "bg-gradient-to-r",
+          scoreTint(score)
+        )}
       >
-        {/* Top content */}
-        <div className="flex items-start gap-3">
-          <CompanyLogo
-            company={c}
-            ring={`${meta.ring}`}
-            fallbackTextColor={`${meta.badgeText}`}
-          />
-          <div className="min-w-0 flex-1">
-            <div className="flex min-h-5 items-center gap-1 text-sm text-neutral-500">
-              <Icon className="size-4" />
-              <span
-                className="truncate"
-                title={c.industry}
-              >
-                {c.industry}
-              </span>
-            </div>
-            <div
-              className={`line-clamp-2 font-medium ${meta.text}`}
-              title={c.name}
-            >
-              {c.name}
-            </div>
-            <div className="mt-3">
-              <MetaPills
-                jobs={c.jobs}
-                pro={c.pro}
-                ring={`${meta.ring}`}
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Spacer */}
-        <div />
-
-        {/* Bottom actions (same as spotlight) */}
-        <div className="mt-4 flex items-center justify-end gap-2">
-          <Button className="h-8 rounded-full bg-emerald-600 px-3 text-xs text-white hover:bg-emerald-700">
-            <Plus className="mr-1 size-3.5" /> Theo dõi
-          </Button>
-          <Button
-            variant="outline"
-            className="h-8 rounded-full border-emerald-200 px-3 text-xs text-emerald-800 hover:bg-emerald-50"
-          >
-            <ShieldCheck className="mr-1 size-3.5" /> Trang
-          </Button>
-        </div>
-      </Card>
-    </motion.div>
-  );
-}
-
-function EmptyState({ onReset }: { onReset: () => void }) {
-  return (
-    <div className="mx-auto my-10 flex max-w-2xl flex-col items-center rounded-3xl bg-white/70 p-8 text-center ring-1 ring-emerald-200">
-      <svg
-        width="120"
-        height="120"
-        viewBox="0 0 120 120"
-        className="mb-4"
-      >
-        <defs>
-          <linearGradient
-            id="g"
-            x1="0"
-            x2="1"
-          >
-            <stop
-              offset="0"
-              stopColor="#34d399"
-            />
-            <stop
-              offset="1"
-              stopColor="#22d3ee"
-            />
-          </linearGradient>
-        </defs>
-        <circle
-          cx="60"
-          cy="60"
-          r="56"
-          fill="url(#g)"
-          opacity="0.15"
-        />
-        <rect
-          x="28"
-          y="50"
-          rx="8"
-          ry="8"
-          width="64"
-          height="32"
-          fill="url(#g)"
-          opacity="0.3"
-        />
-        <circle
-          cx="44"
-          cy="66"
-          r="8"
-          fill="white"
-        />
-        <rect
-          x="56"
-          y="61"
-          width="24"
-          height="10"
-          rx="5"
-          fill="white"
-        />
-      </svg>
-      <h3 className="text-lg font-semibold text-emerald-900">
-        Chưa có công ty trong danh mục này
-      </h3>
-      <p className="mt-1 text-sm text-emerald-800/80">
-        Hãy thử đổi danh mục khác hoặc xem tất cả công ty nổi bật.
-      </p>
-      <div className="mt-4 flex gap-2">
-        <Button
-          onClick={onReset}
-          className="rounded-full bg-emerald-600 text-white hover:bg-emerald-700"
-        >
-          Xem tất cả
-        </Button>
-        <Button
-          variant="outline"
-          className="rounded-full border-emerald-200 text-emerald-800 hover:bg-emerald-50"
-        >
-          Tạo trang công ty
-        </Button>
+        <Sparkles className="mr-1 h-3.5 w-3.5" />
+        AI score {score.toFixed(2)}
       </div>
+      <div className="w-24">
+        <Progress
+          value={pct}
+          className="h-1.5"
+        />
+      </div>
+      <span className="text-[11px] font-semibold text-slate-600">{pct}%</span>
     </div>
   );
 }
 
+function SignalsRow({ signals }: { signals: string[] }) {
+  if (!signals?.length) return null;
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {signals.slice(0, 5).map((s, i) => (
+        <Badge
+          key={i}
+          variant="secondary"
+          className="rounded-full bg-white"
+        >
+          {s}
+        </Badge>
+      ))}
+    </div>
+  );
+}
+
+function ReasonsBox({ reasons }: { reasons: string[] }) {
+  if (!reasons?.length) return null;
+  return (
+    <div className="rounded-xl bg-slate-50 p-3 text-xs text-slate-700">
+      <div className="mb-1 font-semibold text-slate-900">Lý do AI chọn</div>
+      <ul className="list-disc space-y-1 pl-4">
+        {reasons.slice(0, 3).map((r, i) => (
+          <li
+            key={i}
+            className="line-clamp-2"
+          >
+            {r}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function CompanyCard({
+  rec,
+  rank,
+  variant,
+}: {
+  rec: AiCompanyRec;
+  rank: number;
+  variant: "featured" | "reputable";
+}) {
+  const c = rec.company;
+  if (!c) return null;
+
+  const logoUrl = getImageUrl(c.logoCompany);
+  const bannerUrl = getImageUrl(c.bannerCompany);
+
+  return (
+    <motion.div
+      variants={fadeUp}
+      whileHover={{ y: -4 }}
+      className="h-full"
+    >
+      <Card className="group relative h-full overflow-hidden rounded-2xl border bg-white shadow-sm transition hover:shadow-lg">
+        {/* ===== Banner ===== */}
+        <div className="relative h-36 w-full">
+          {bannerUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={bannerUrl}
+              alt={`${c.name} banner`}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <div className="h-full w-full bg-gradient-to-r from-emerald-50 via-sky-50 to-indigo-50" />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+
+          <div className="absolute left-4 top-4">
+            <Badge
+              className={cn(
+                "rounded-full px-2.5 py-1 text-xs text-white shadow",
+                variant === "featured" ? "bg-emerald-600" : "bg-sky-600"
+              )}
+            >
+              #{rank} {variant === "featured" ? "Nổi bật" : "Uy tín"}
+            </Badge>
+          </div>
+
+          <div className="absolute right-4 top-4">
+            <div className="rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-slate-900 shadow">
+              {rec.score.toFixed(2)}
+            </div>
+          </div>
+
+          <div className="absolute bottom-3 left-4 right-4">
+            <h3 className="line-clamp-2 text-lg font-semibold text-white drop-shadow">
+              {c.name}
+            </h3>
+            <p className="mt-0.5 line-clamp-1 text-xs text-white/80">
+              {safeText(c.industryCompany)}
+            </p>
+          </div>
+        </div>
+
+        <CardHeader className="flex flex-row items-start gap-3 pt-4">
+          <Avatar className="-mt-10 h-12 w-12 shadow ring-2 ring-white">
+            <AvatarImage src={logoUrl ?? undefined} />
+            <AvatarFallback className="bg-emerald-50 font-semibold text-emerald-800">
+              {shortName(c.name)}
+            </AvatarFallback>
+          </Avatar>
+
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              {variant === "featured" && (
+                <Star className="h-4 w-4 text-amber-500" />
+              )}
+              {variant === "reputable" && (
+                <ShieldCheck className="h-4 w-4 text-sky-500" />
+              )}
+              <AiScoreBadge score={rec.score} />
+            </div>
+
+            <p className="mt-2 line-clamp-2 text-sm text-slate-700">
+              {safeText(c.summaryCompany, "Chưa có mô tả ngắn")}
+            </p>
+          </div>
+        </CardHeader>
+
+        <CardContent className="space-y-3 pb-5">
+          <div className="flex flex-wrap gap-2 text-xs">
+            <Badge
+              variant="outline"
+              className="rounded-full"
+            >
+              <Building2 className="mr-1 h-3.5 w-3.5" />
+              {safeText(c.typeCompany)}
+            </Badge>
+
+            <Badge
+              variant="outline"
+              className="rounded-full"
+            >
+              <Users className="mr-1 h-3.5 w-3.5" />
+              {c.sizeCompany ?? "?"} nhân sự
+            </Badge>
+
+            <Badge
+              variant="outline"
+              className="rounded-full"
+            >
+              <Calendar className="mr-1 h-3.5 w-3.5" />
+              Năm {c.foundedYear ?? "?"}
+            </Badge>
+
+            <Badge
+              variant="outline"
+              className="rounded-full"
+            >
+              <MapPin className="mr-1 h-3.5 w-3.5" />
+              {pickLocation(c.location)}
+            </Badge>
+          </div>
+
+          <ReasonsBox reasons={rec.reasons} />
+
+          <Separator />
+
+          <div className="space-y-3">
+            <div className="flex flex-wrap gap-1.5">
+              <SignalsRow signals={rec.matchedSignals} />
+            </div>
+
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
+              <Button
+                size="sm"
+                className="h-9 w-full rounded-full sm:w-auto"
+                onClick={() =>
+                  toast.info("Đi tới danh sách việc làm của công ty")
+                }
+              >
+                <Briefcase className="mr-1 h-4 w-4" />
+                Xem việc làm
+              </Button>
+
+              {c.link && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-9 w-full rounded-full sm:w-auto"
+                  onClick={() => window.open(c.link!, "_blank")}
+                >
+                  <ExternalLink className="mr-1 h-4 w-4" />
+                  Trang công ty
+                </Button>
+              )}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </motion.div>
+  );
+}
+
+function CompanyGridSkeleton() {
+  return (
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+      {Array.from({ length: 6 }).map((_, i) => (
+        <Card
+          key={i}
+          className="overflow-hidden rounded-2xl"
+        >
+          <Skeleton className="h-36 w-full" />
+          <div className="space-y-3 p-4">
+            <div className="flex items-center gap-3">
+              <Skeleton className="h-12 w-12 rounded-xl" />
+              <div className="flex-1 space-y-2">
+                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-3 w-1/2" />
+              </div>
+              <Skeleton className="h-8 w-12" />
+            </div>
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-5/6" />
+            <Skeleton className="h-20 w-full rounded-xl" />
+          </div>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+function EmptyState() {
+  return (
+    <Card className="mx-auto max-w-xl rounded-2xl border bg-white/80 p-8 text-center">
+      <CardContent className="space-y-2">
+        <div className="text-lg font-semibold text-slate-900">
+          Chưa có dữ liệu
+        </div>
+        <div className="text-sm text-slate-600">
+          Hệ thống chưa đủ tín hiệu để AI xếp hạng. Vui lòng thử lại sau.
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+// ==============================
+// Pagination component
+// ==============================
+function Pagination({
+  page,
+  totalPages,
+  onPage,
+}: {
+  page: number;
+  totalPages: number;
+  onPage: (p: number) => void;
+}) {
+  if (totalPages <= 1) return null;
+
+  const pages = Array.from({ length: totalPages }, (_, i) => i + 1);
+
+  return (
+    <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+      <Button
+        size="sm"
+        variant="outline"
+        className="rounded-full"
+        disabled={page <= 1}
+        onClick={() => onPage(page - 1)}
+      >
+        <ChevronLeft className="mr-1 h-4 w-4" />
+        Prev
+      </Button>
+
+      <div className="flex flex-wrap gap-1.5">
+        {pages.map((p) => (
+          <Button
+            key={p}
+            size="sm"
+            variant={p === page ? "default" : "outline"}
+            className="h-8 w-8 rounded-full px-0"
+            onClick={() => onPage(p)}
+          >
+            {p}
+          </Button>
+        ))}
+      </div>
+
+      <Button
+        size="sm"
+        variant="outline"
+        className="rounded-full"
+        disabled={page >= totalPages}
+        onClick={() => onPage(page + 1)}
+      >
+        Next
+        <ChevronRightIcon className="ml-1 h-4 w-4" />
+      </Button>
+    </div>
+  );
+}
+
+// ==============================
+// Main Page
+// ==============================
 export default function CompanyShowcasePage() {
-  const [category, setCategory] = useState<string>(CATEGORIES[0].key);
-  const scrollerRef = useRef<HTMLDivElement>(null);
-  const [spotPage, setSpotPage] = useState(0);
+  const [featured, setFeatured] = React.useState<AiCompanyRec[]>([]);
+  const [reputable, setReputable] = React.useState<AiCompanyRec[]>([]);
+  const [loading, setLoading] = React.useState(true);
 
-  const filtered = useMemo(() => {
-    return category === "all"
-      ? COMPANIES
-      : COMPANIES.filter((c) => c.category === category);
-  }, [category]);
+  // pagination state
+  const [featuredPage, setFeaturedPage] = React.useState(1);
+  const [reputablePage, setReputablePage] = React.useState(1);
 
-  const hasData = filtered.length > 0;
-  const spotlights = useMemo(
-    () => filtered.filter((c) => c.featured),
-    [filtered]
-  );
-  const nonSpotlight = useMemo(
-    () => filtered.filter((c) => !c.featured),
-    [filtered]
-  );
+  const featuredListRef = React.useRef<HTMLDivElement | null>(null);
+  const reputableListRef = React.useRef<HTMLDivElement | null>(null);
 
-  // HERO stats & helpers
-  const heroStats = useMemo(() => {
-    const totalCompanies = COMPANIES.length;
-    const totalJobs = COMPANIES.reduce((s, c) => s + (c.jobs || 0), 0);
-    const featured = COMPANIES.filter((c) => c.featured).length;
-    return { totalCompanies, totalJobs, featured };
+  const FEATURED_PAGE_SIZE = 3; // page size for list AFTER top-3
+  const REPUTABLE_PAGE_SIZE = 3;
+
+  const fetchTopCompanies = React.useCallback(async () => {
+    setLoading(true);
+    try {
+      const [fRes, rRes] = await Promise.all([
+        fetch(`${API_BASE}/recommendation-ai/companies/featured`, {
+          cache: "no-store",
+        }),
+        fetch(`${API_BASE}/recommendation-ai/companies/reputable`, {
+          cache: "no-store",
+        }),
+      ]);
+
+      if (!fRes.ok || !rRes.ok) {
+        throw new Error("Không tải được dữ liệu top công ty");
+      }
+
+      const [fJson, rJson] = await Promise.all([fRes.json(), rRes.json()]);
+      const fArr = Array.isArray(fJson) ? fJson : [];
+      const rArr = Array.isArray(rJson) ? rJson : [];
+      setFeatured(fArr);
+      setReputable(rArr);
+
+      // reset pages when refresh
+      setFeaturedPage(1);
+      setReputablePage(1);
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : "Unknown error";
+      toast.error(msg);
+    } finally {
+      setLoading(false);
+    }
   }, []);
-  const TRENDING = [
-    "Frontend React",
-    "Ngân hàng",
-    "Sales FMCG",
-    "Data Analyst",
-    "Thực tập",
-    "Designer UI/UX",
-  ];
 
-  // pagination logic for spotlight (3 per page first screen)
-  const SPOTS_PER_PAGE = 3; // first page shows 3 items; next shows the remainder
-  const totalSpotPages = Math.max(
+  React.useEffect(() => {
+    fetchTopCompanies();
+  }, [fetchTopCompanies]);
+
+  const featuredTop3 = featured.slice(0, 3);
+  const featuredRest = featured.slice(3);
+
+  const featuredTotalPages = Math.max(
     1,
-    Math.ceil(spotlights.length / SPOTS_PER_PAGE)
+    Math.ceil(featuredRest.length / FEATURED_PAGE_SIZE)
   );
-  const visibleSpots = useMemo(() => {
-    const start = spotPage * SPOTS_PER_PAGE;
-    return spotlights.slice(start, start + SPOTS_PER_PAGE);
-  }, [spotPage, spotlights]);
+  const reputableTotalPages = Math.max(
+    1,
+    Math.ceil(reputable.length / REPUTABLE_PAGE_SIZE)
+  );
 
-  // reset to first page when data changes
-  useEffect(() => {
-    setSpotPage(0);
-  }, [filtered]);
+  const featuredPageItems = featuredRest.slice(
+    (featuredPage - 1) * FEATURED_PAGE_SIZE,
+    featuredPage * FEATURED_PAGE_SIZE
+  );
 
-  const scrollTabs = (dir: -1 | 1) => {
-    const el = scrollerRef.current;
-    if (!el) return;
-    el.scrollBy({ left: dir * 240, behavior: "smooth" });
+  const reputablePageItems = reputable.slice(
+    (reputablePage - 1) * REPUTABLE_PAGE_SIZE,
+    reputablePage * REPUTABLE_PAGE_SIZE
+  );
+
+  const goFeaturedPage = (p: number) => {
+    const next = Math.min(Math.max(1, p), featuredTotalPages);
+    setFeaturedPage(next);
+    featuredListRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
   };
 
-  // wrap-around navigation so buttons always respond
-  const prevSpotPage = () =>
-    setSpotPage((p) => (p - 1 + totalSpotPages) % totalSpotPages);
-  const nextSpotPage = () => setSpotPage((p) => (p + 1) % totalSpotPages);
+  const goReputablePage = (p: number) => {
+    const next = Math.min(Math.max(1, p), reputableTotalPages);
+    setReputablePage(next);
+    reputableListRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  };
 
   return (
-    <HeroUIProvider>
-      <div className="relative min-h-dvh bg-gradient-to-br from-sky-50 via-emerald-50 to-lime-50">
-        {/* Decorative dots */}
-        <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(25rem_25rem_at_10%_0%,rgba(59,130,246,0.08),transparent),radial-gradient(22rem_22rem_at_90%_10%,rgba(16,185,129,0.08),transparent)]" />
+    <div className="min-h-dvh bg-gradient-to-br from-slate-50 via-emerald-50/50 to-sky-50">
+      {/* ===== HERO ===== */}
+      <section className="mx-auto max-w-6xl px-4 pt-10 md:px-6">
+        <motion.div
+          initial="hidden"
+          animate="show"
+          variants={fadeUp}
+          className="relative overflow-hidden rounded-3xl border bg-white/70 p-6 shadow-sm backdrop-blur md:p-8"
+        >
+          <div className="absolute -right-24 -top-24 h-64 w-64 rounded-full bg-emerald-200/40 blur-3xl" />
+          <div className="absolute -bottom-24 -left-24 h-64 w-64 rounded-full bg-sky-200/40 blur-3xl" />
 
-        {/* Hero */}
-        <section className="max-w-10/12 relative mx-auto px-4 pt-10 md:px-6">
-          <div className="relative overflow-hidden rounded-3xl bg-white/60 p-6 shadow-sm ring-1 ring-emerald-200 backdrop-blur supports-[backdrop-filter]:bg-white/50 md:p-8">
-            {/* soft gradient blobs */}
-            <div
-              aria-hidden
-              className="pointer-events-none absolute -top-16 right-[-10%] h-64 w-64 rounded-full bg-emerald-200/60 blur-3xl"
-            />
-            <div
-              aria-hidden
-              className="pointer-events-none absolute -bottom-24 left-[-10%] h-72 w-72 rounded-full bg-sky-200/60 blur-3xl"
-            />
-
-            <div className="grid items-center gap-6 md:grid-cols-2">
-              {/* left copy */}
-              <div>
-                <span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
-                  🌱 Trải nghiệm mới
-                </span>
-                <h1 className="mt-3 bg-gradient-to-r from-emerald-700 to-sky-700 bg-clip-text text-4xl font-semibold leading-tight tracking-tight text-transparent md:text-5xl">
-                  Khám phá nhà tuyển dụng hàng đầu
-                </h1>
-                <p className="mt-3 text-sm font-semibold italic text-emerald-900/70 md:text-base">
-                  Uy tín, chất lượng và cơ hội việc làm đa dạng từ các công ty
-                  hàng đầu
-                </p>
-
-                {/* actions */}
-                <div className="mt-4 flex items-center gap-2">
-                  <Dropdown>
-                    <DropdownTrigger>
-                      <Button
-                        variant="outline"
-                        className="rounded-full border-emerald-200 text-blue-400 hover:bg-emerald-50"
-                      >
-                        <Settings className="size-4" /> Bộ lọc
-                      </Button>
-                    </DropdownTrigger>
-                    <DropdownMenu
-                      aria-label="Filter menu"
-                      variant="flat"
-                      className="w-fit min-w-60 max-w-fit bg-white opacity-90"
-                    >
-                      <DropdownItem
-                        key="verified"
-                        className={"hover:bg-emerald-50"}
-                      >
-                        Chỉ hiển thị Pro Company
-                      </DropdownItem>
-                      <DropdownItem
-                        key="manyjobs"
-                        className={"hover:bg-emerald-50"}
-                      >
-                        Từ 10 việc làm trở lên
-                      </DropdownItem>
-                      <DropdownItem
-                        key="new"
-                        className={"hover:bg-emerald-50"}
-                      >
-                        Mới cập nhật
-                      </DropdownItem>
-                    </DropdownMenu>
-                  </Dropdown>
-                  <HButton
-                    radius="full"
-                    color="success"
-                    variant="solid"
-                    className="font-semibold"
-                  >
-                    Đăng tuyển ngay
-                  </HButton>
-                </div>
-
-                {/* STAT STRIP */}
-                <div className="mt-5 grid grid-cols-3 gap-3 md:max-w-lg">
-                  <div className="rounded-2xl bg-white/80 p-3 text-center ring-1 ring-emerald-200">
-                    <div className="text-xl font-bold text-emerald-800">
-                      {heroStats.totalCompanies}
-                    </div>
-                    <div className="text-[11px] text-emerald-700/70">
-                      Công ty
-                    </div>
-                  </div>
-                  <div className="rounded-2xl bg-white/80 p-3 text-center ring-1 ring-emerald-200">
-                    <div className="text-xl font-bold text-emerald-800">
-                      {heroStats.totalJobs}
-                    </div>
-                    <div className="text-[11px] text-emerald-700/70">
-                      Việc làm
-                    </div>
-                  </div>
-                  <div className="rounded-2xl bg-white/80 p-3 text-center ring-1 ring-emerald-200">
-                    <div className="inline-flex items-center justify-center gap-1 text-xl font-bold text-emerald-800">
-                      <Star className="size-4" /> {heroStats.featured}
-                    </div>
-                    <div className="text-[11px] text-emerald-700/70">
-                      Spotlight
-                    </div>
-                  </div>
-                </div>
-
-                {/* TRENDING keywords */}
-                <div className="mt-3 flex flex-wrap items-center gap-2 md:max-w-xl">
-                  <span className="text-xs font-medium text-emerald-800/80">
-                    Phổ biến:
-                  </span>
-                  {TRENDING.map((k) => (
-                    <button
-                      key={k}
-                      onClick={() => setCategory("all")}
-                      className="rounded-full bg-white/80 px-3 py-1 text-xs text-emerald-800 ring-1 ring-emerald-200 hover:bg-emerald-50"
-                    >
-                      #{k}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* right visual */}
-              <div className="relative hidden md:block">
-                <div className="absolute inset-0 -z-10 bg-[radial-gradient(20rem_20rem_at_70%_10%,rgba(16,185,129,0.15),transparent),radial-gradient(18rem_18rem_at_0%_80%,rgba(56,189,248,0.12),transparent)]" />
-                <div className="mx-auto w-80 rounded-2xl bg-white/80 p-4 shadow-sm ring-1 ring-emerald-200">
-                  <div className="h-10 rounded-xl bg-gradient-to-r from-emerald-200 to-sky-200" />
-                  <div className="mt-3 grid grid-cols-3 gap-3">
-                    <div className="h-16 rounded-xl bg-emerald-50 ring-1 ring-emerald-200" />
-                    <div className="h-16 rounded-xl bg-sky-50 ring-1 ring-sky-200" />
-                    <div className="h-16 rounded-xl bg-lime-50 ring-1 ring-lime-200" />
-                    <div className="col-span-3 h-20 rounded-xl bg-white ring-1 ring-emerald-200" />
-                  </div>
-                </div>
-              </div>
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div>
+              <Badge className="rounded-full bg-emerald-600 px-3 py-1 text-xs text-white">
+                AI Ranking
+              </Badge>
+              <h1 className="mt-3 text-3xl font-semibold tracking-tight text-slate-900 md:text-4xl">
+                Top công ty toàn hệ thống
+              </h1>
+              <p className="mt-2 max-w-2xl text-sm text-slate-600 md:text-base">
+                Xếp hạng dựa trên tín hiệu tuyển dụng, tương tác người dùng và
+                đánh giá chất lượng doanh nghiệp.
+              </p>
             </div>
 
-            {/* Category Tabs inside hero */}
-            <div className="mt-6">
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => scrollTabs(-1)}
-                  className="rounded-full bg-white/80 p-2 ring-1 ring-emerald-200"
-                >
-                  <ChevronLeft className="size-5" />
-                </button>
-                <ScrollShadow
-                  orientation="horizontal"
-                  hideScrollBar
-                  ref={scrollerRef}
-                  className="w-full"
-                >
-                  <div className="rounded-full bg-white/80 p-1 ring-1 ring-emerald-200">
-                    <Tabs
-                      selectedKey={category}
-                      onSelectionChange={(k) => setCategory(String(k))}
-                      radius="full"
-                      variant="solid"
-                      color="success"
-                      classNames={{
-                        tabList: "gap-2",
-                        tab: "px-4",
-                        cursor: "bg-green-300",
-                        tabContent: "fonts-semibold text-center",
-                      }}
-                    >
-                      {CATEGORIES.map((c) => (
-                        <Tab
-                          key={c.key}
-                          title={c.label}
-                        />
-                      ))}
-                    </Tabs>
-                  </div>
-                </ScrollShadow>
-                <button
-                  onClick={() => scrollTabs(1)}
-                  className="rounded-full bg-white/80 p-2 ring-1 ring-emerald-200"
-                >
-                  <ChevronRight className="size-5" />
-                </button>
-              </div>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                className="rounded-full"
+                onClick={fetchTopCompanies}
+              >
+                <TrendingUp className="mr-1 h-4 w-4" />
+                Làm mới
+              </Button>
             </div>
           </div>
-        </section>
+        </motion.div>
+      </section>
 
-        {/* Main grid */}
-        <section className="max-w-10/12 mx-auto mt-5 px-4 pb-10 md:px-6">
-          {hasData ? (
-            <div>
-              {/* Spotlight section: 3 per row (xl) with arrows to paginate */}
-              {spotlights.length > 0 && (
-                <div className="mb-6">
-                  <div className="mb-3 flex items-center justify-between">
-                    <h3 className="text-2xl font-semibold text-pink-500">
-                      Top công ty nổi bật
-                    </h3>
+      {/* ===== CONTENT ===== */}
+      <section className="mx-auto mt-6 max-w-6xl px-4 pb-14 md:px-6">
+        <Tabs
+          defaultValue="featured"
+          className="w-full"
+        >
+          <ScrollArea className="w-full">
+            <TabsList className="inline-flex w-max rounded-full bg-white/80 p-1 shadow-sm">
+              <TabsTrigger
+                value="featured"
+                className="rounded-full px-4 py-2"
+              >
+                <Star className="mr-1 h-4 w-4" />
+                Công ty nổi bật
+              </TabsTrigger>
+              <TabsTrigger
+                value="reputable"
+                className="rounded-full px-4 py-2"
+              >
+                <ShieldCheck className="mr-1 h-4 w-4" />
+                Công ty uy tín
+              </TabsTrigger>
+            </TabsList>
+            <ScrollBar orientation="horizontal" />
+          </ScrollArea>
 
-                    <div className="flex items-center gap-2">
-                      <button
-                        aria-label="Trang trước"
-                        onClick={prevSpotPage}
-                        className="rounded-full bg-white p-2 ring-1 ring-emerald-200"
-                      >
-                        <ChevronLeft className="size-5" />
-                      </button>
-                      <span className="text-xs text-neutral-500">
-                        {spotPage + 1}/{totalSpotPages}
-                      </span>
-                      <button
-                        aria-label="Trang tiếp"
-                        onClick={nextSpotPage}
-                        className="rounded-full bg-white p-2 ring-1 ring-emerald-200"
-                      >
-                        <ChevronRight className="size-5" />
-                      </button>
-                    </div>
-                  </div>
-                  <div
-                    className={`grid grid-cols-1 gap-3 sm:grid-cols-2 ${
-                      visibleSpots.length === 3
-                        ? "xl:grid-cols-3"
-                        : visibleSpots.length === 2
-                          ? "xl:grid-cols-2"
-                          : "xl:grid-cols-1"
-                    }`}
-                  >
-                    {visibleSpots.map((c) => (
-                      <SpotlightCard
-                        key={`spot-${c.id}`}
-                        company={c}
-                      />
-                    ))}
-                  </div>
+          {/* ===== Featured ===== */}
+          <TabsContent
+            value="featured"
+            className="mt-5 space-y-4"
+          >
+            {loading ? (
+              <CompanyGridSkeleton />
+            ) : featured.length === 0 ? (
+              <EmptyState />
+            ) : (
+              <>
+                {/* top 3 highlight row */}
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                  {featuredTop3.map((rec, i) => (
+                    <CompanyCard
+                      key={rec.companyId}
+                      rec={rec}
+                      rank={i + 1}
+                      variant="featured"
+                    />
+                  ))}
                 </div>
-              )}
 
-              {/* Equal-height grid with per-category accents & icons */}
-              <h3 className="mb-5 text-2xl font-semibold text-pink-500">
-                Top công ty uy tín
-              </h3>
-              <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 xl:grid-cols-3">
-                {nonSpotlight.map((c) => (
-                  <CompanyCard
-                    key={c.id}
-                    c={c}
-                  />
-                ))}
-              </div>
+                {/* rest paginated */}
+                {featuredRest.length > 0 && (
+                  <div ref={featuredListRef}>
+                    <div className="mt-2 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                      {featuredPageItems.map((rec, i) => (
+                        <CompanyCard
+                          key={rec.companyId}
+                          rec={rec}
+                          rank={(featuredPage - 1) * FEATURED_PAGE_SIZE + i + 4}
+                          variant="featured"
+                        />
+                      ))}
+                    </div>
 
-              {/* Pagination */}
-              <div className="mt-8 flex items-center justify-center">
+                    <Pagination
+                      page={featuredPage}
+                      totalPages={featuredTotalPages}
+                      onPage={goFeaturedPage}
+                    />
+                  </div>
+                )}
+              </>
+            )}
+          </TabsContent>
+
+          {/* ===== Reputable ===== */}
+          <TabsContent
+            value="reputable"
+            className="mt-5"
+          >
+            {loading ? (
+              <CompanyGridSkeleton />
+            ) : reputable.length === 0 ? (
+              <EmptyState />
+            ) : (
+              <div ref={reputableListRef}>
+                <motion.div
+                  initial="hidden"
+                  animate="show"
+                  variants={{ show: { transition: { staggerChildren: 0.05 } } }}
+                  className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"
+                >
+                  {reputablePageItems.map((rec, i) => (
+                    <CompanyCard
+                      key={rec.companyId}
+                      rec={rec}
+                      rank={(reputablePage - 1) * REPUTABLE_PAGE_SIZE + i + 1}
+                      variant="reputable"
+                    />
+                  ))}
+                </motion.div>
+
                 <Pagination
-                  total={10}
-                  initialPage={1}
-                  showControls
-                  radius="full"
-                  color="success"
+                  page={reputablePage}
+                  totalPages={reputableTotalPages}
+                  onPage={goReputablePage}
                 />
               </div>
-            </div>
-          ) : (
-            <EmptyState onReset={() => setCategory("all")} />
-          )}
+            )}
+          </TabsContent>
+        </Tabs>
 
-          {/* CTA */}
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="mt-10"
-          >
-            <Card className="flex flex-col items-start justify-between gap-3 rounded-2xl bg-white p-5 ring-1 ring-emerald-200 md:flex-row md:items-center">
-              <div>
-                <div className="text-sm font-semibold text-emerald-900">
-                  Bạn là nhà tuyển dụng?
+        {/* CTA cuối trang */}
+        <AnimatePresence>
+          {!loading && (featured.length > 0 || reputable.length > 0) && (
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              className="mt-8"
+            >
+              <Card className="flex flex-col items-start justify-between gap-3 rounded-2xl border bg-white/80 p-5 md:flex-row md:items-center">
+                <div>
+                  <div className="text-sm font-semibold text-slate-900">
+                    Bạn là nhà tuyển dụng?
+                  </div>
+                  <div className="text-sm text-slate-600">
+                    Hãy hoàn thiện hồ sơ để AI ưu tiên hiển thị trong Top.
+                  </div>
                 </div>
-                <div className="text-sm text-emerald-700/80">
-                  Tạo trang công ty đẹp mắt, thu hút nhiều ứng viên hơn.
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <Button className="rounded-full bg-emerald-600 text-white hover:bg-emerald-700">
-                  Tạo trang công ty
+                <Button className="rounded-full">
+                  <Link href={"/auth/login"}>Tạo / Cập nhật trang công ty</Link>
+                  <ChevronRight className="ml-1 h-4 w-4" />
                 </Button>
-              </div>
-            </Card>
-          </motion.div>
-        </section>
-      </div>
-    </HeroUIProvider>
+              </Card>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </section>
+    </div>
   );
 }

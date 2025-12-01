@@ -1,0 +1,30 @@
+import { redirect } from "next/navigation";
+import AdminDashboardDefaultAi from "@/components/admins/home/AdminDashboardDefaultAi";
+
+const AdminDashBoardPage = ({
+  searchParams,
+}: {
+  searchParams: { companyId?: string; companyName?: string };
+}) => {
+  const companyIdStr = searchParams.companyId;
+  const companyName = searchParams.companyName ?? "";
+
+  // Không có companyId => bắt buộc qua chọn công ty (server-side)
+  if (!companyIdStr) {
+    redirect("/admin/select-company");
+  }
+
+  const companyId = Number(companyIdStr);
+  if (!Number.isFinite(companyId) || companyId <= 0) {
+    redirect("/admin/select-company");
+  }
+
+  return (
+    <AdminDashboardDefaultAi
+      companyId={companyId}
+      companyName={companyName}
+    />
+  );
+};
+
+export default AdminDashBoardPage;

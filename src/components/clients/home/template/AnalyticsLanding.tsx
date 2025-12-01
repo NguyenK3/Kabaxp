@@ -25,6 +25,7 @@ import {
   Star,
 } from "lucide-react";
 import { motion } from "motion/react";
+import Link from "next/link";
 
 /**
  * NOTE ABOUT IMAGES
@@ -127,7 +128,7 @@ function FeatureCard({
           size="sm"
           className="group rounded-xl"
         >
-          {cta}
+          <Link href={"/auth/login"}>{cta}</Link>
           <ArrowRight className="ml-2 size-4 transition-transform group-hover:translate-x-0.5" />
         </Button>
         <div className="flex items-center gap-2 text-xs text-emerald-700/70">
@@ -274,82 +275,82 @@ function Trust() {
 }
 
 // TESTIMONIALS --------------------------------------------------------
-function Testimonials() {
-  const items = [
-    {
-      name: "Lan Anh",
-      role: "PM, EduTech",
-      avatar:
-        "https://images.unsplash.com/photo-1544005313-94ddf0286df2?q=80&w=200&auto=format&fit=crop",
-      quote:
-        "Bộ công cụ builder mới giúp team dựng dashboard đẹp và nhanh hơn rất nhiều.",
-      rating: 5,
-    },
-    {
-      name: "Ngọc Minh",
-      role: "Data Analyst, Fintech",
-      avatar:
-        "https://images.unsplash.com/photo-1502685104226-ee32379fefbe?q=80&w=200&auto=format&fit=crop",
-      quote:
-        "Tạo CV/Portfolio chỉ vài phút, có sẵn template và gợi ý AI rất hữu ích.",
-      rating: 5,
-    },
-    {
-      name: "Trung Kiên",
-      role: "Head of Data",
-      avatar:
-        "https://images.unsplash.com/photo-1547425260-76bcadfb4f2c?q=80&w=200&auto=format&fit=crop",
-      quote:
-        "Khả năng phân quyền & audit chuẩn doanh nghiệp khiến mình yên tâm triển khai.",
-      rating: 5,
-    },
-  ];
-
-  return (
-    <Section className="py-10 lg:py-14">
-      <motion.h2
-        {...fadeUp(0)}
-        className="text-balance text-2xl font-bold tracking-tight text-emerald-950 sm:text-3xl"
-      >
-        Khách hàng nói gì
-      </motion.h2>
-
-      <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-3">
-        {items.map((t, i) => (
-          <motion.div
-            key={t.name}
-            {...fadeUp(0.05 + i * 0.05)}
-          >
-            <Card className="h-full rounded-3xl border border-emerald-100 bg-white p-6 ring-1 ring-emerald-50">
-              <div className="flex items-center gap-3">
-                <Avatar
-                  isBordered
-                  src={t.avatar}
-                  className="size-10"
-                />
-                <div>
-                  <div className="text-sm font-semibold text-emerald-900">
-                    {t.name}
-                  </div>
-                  <div className="text-xs text-emerald-700/70">{t.role}</div>
-                </div>
-              </div>
-              <p className="mt-4 text-sm text-emerald-800/80">“{t.quote}”</p>
-              <div className="mt-3 flex items-center gap-1">
-                {Array.from({ length: t.rating }).map((_, idx) => (
-                  <Star
-                    key={idx}
-                    className="size-4 fill-emerald-500 text-emerald-500"
-                  />
-                ))}
-              </div>
-            </Card>
-          </motion.div>
-        ))}
-      </div>
-    </Section>
-  );
-}
+// function Testimonials() {
+//   const items = [
+//     {
+//       name: "Lan Anh",
+//       role: "PM, EduTech",
+//       avatar:
+//         "https://images.unsplash.com/photo-1544005313-94ddf0286df2?q=80&w=200&auto=format&fit=crop",
+//       quote:
+//         "Bộ công cụ builder mới giúp team dựng dashboard đẹp và nhanh hơn rất nhiều.",
+//       rating: 5,
+//     },
+//     {
+//       name: "Ngọc Minh",
+//       role: "Data Analyst, Fintech",
+//       avatar:
+//         "https://images.unsplash.com/photo-1502685104226-ee32379fefbe?q=80&w=200&auto=format&fit=crop",
+//       quote:
+//         "Tạo CV/Portfolio chỉ vài phút, có sẵn template và gợi ý AI rất hữu ích.",
+//       rating: 5,
+//     },
+//     {
+//       name: "Trung Kiên",
+//       role: "Head of Data",
+//       avatar:
+//         "https://images.unsplash.com/photo-1547425260-76bcadfb4f2c?q=80&w=200&auto=format&fit=crop",
+//       quote:
+//         "Khả năng phân quyền & audit chuẩn doanh nghiệp khiến mình yên tâm triển khai.",
+//       rating: 5,
+//     },
+//   ];
+//
+//   return (
+//     <Section className="py-10 lg:py-14">
+//       <motion.h2
+//         {...fadeUp(0)}
+//         className="text-balance text-2xl font-bold tracking-tight text-emerald-950 sm:text-3xl"
+//       >
+//         Khách hàng nói gì
+//       </motion.h2>
+//
+//       <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-3">
+//         {items.map((t, i) => (
+//           <motion.div
+//             key={t.name}
+//             {...fadeUp(0.05 + i * 0.05)}
+//           >
+//             <Card className="h-full rounded-3xl border border-emerald-100 bg-white p-6 ring-1 ring-emerald-50">
+//               <div className="flex items-center gap-3">
+//                 <Avatar
+//                   isBordered
+//                   src={t.avatar}
+//                   className="size-10"
+//                 />
+//                 <div>
+//                   <div className="text-sm font-semibold text-emerald-900">
+//                     {t.name}
+//                   </div>
+//                   <div className="text-xs text-emerald-700/70">{t.role}</div>
+//                 </div>
+//               </div>
+//               <p className="mt-4 text-sm text-emerald-800/80">“{t.quote}”</p>
+//               <div className="mt-3 flex items-center gap-1">
+//                 {Array.from({ length: t.rating }).map((_, idx) => (
+//                   <Star
+//                     key={idx}
+//                     className="size-4 fill-emerald-500 text-emerald-500"
+//                   />
+//                 ))}
+//               </div>
+//             </Card>
+//           </motion.div>
+//         ))}
+//       </div>
+//     </Section>
+//   );
+// }
 
 // CALL TO ACTION ------------------------------------------------------
 function CallToAction() {
@@ -372,7 +373,9 @@ function CallToAction() {
             </p>
           </div>
           <div className="flex gap-3">
-            <Button className="rounded-xl">Đăng ký</Button>
+            <Button className="rounded-xl">
+              <Link href={"/auth/register"}>Đăng ký</Link>
+            </Button>
             <Button
               variant="outline"
               className="rounded-xl"
@@ -424,7 +427,7 @@ export default function AnalyticsLanding() {
       <PrimaryFeatures />
       <Assessments />
       <Trust />
-      <Testimonials />
+      {/*<Testimonials />*/}
       <CallToAction />
       <Footer />
     </div>

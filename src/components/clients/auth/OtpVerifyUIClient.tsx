@@ -14,7 +14,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { fetchJSON } from "@/components/clients/auth/lib/api";
-import { setLoggedInFlag } from "@/components/clients/home/organisms/LoggedInControls";
 
 function getNext(sp: ReturnType<typeof useSearchParams>) {
   const n = sp.get("next");
@@ -130,7 +129,7 @@ export default function OtpVerifyUIClient() {
         body: JSON.stringify(payload),
         credentials: "include",
       });
-      setLoggedInFlag(true);
+      window.dispatchEvent(new Event("auth:changed"));
       router.replace(next || "/");
     } catch (e: any) {
       setError(e?.message ?? "Xác minh OTP thất bại.");

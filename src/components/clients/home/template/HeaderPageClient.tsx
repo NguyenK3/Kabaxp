@@ -3,14 +3,13 @@
 import { domAnimation, LazyMotion, m } from "motion/react";
 import { KxBadge, KxLogo } from "@/components/clients/home/atoms/KxAtoms";
 import { MegaMenu } from "@/components/clients/home/organisms/MegaMenu";
-import LoggedInControls, {
-  getLoggedInFlag,
-} from "@/components/clients/home/organisms/LoggedInControls";
+import LoggedInControls from "@/components/clients/home/organisms/LoggedInControls";
 import { Menu } from "lucide-react";
 import Link from "next/link";
 import { brand } from "@/components/clients/home/tokens/brand";
 import { usePathname, useSearchParams } from "next/navigation";
 import * as React from "react";
+import { getAccessToken, isAccessTokenExpired, clearTokens } from "@/api/token";
 
 function buildNext(pathname: string, sp: URLSearchParams) {
   const qs = sp.toString();
@@ -19,13 +18,38 @@ function buildNext(pathname: string, sp: URLSearchParams) {
 }
 
 export default function HeaderPageClient() {
-  // CHỈ DÙNG CỜ TẠM THỜI, chưa cần /auth/me
-  const [isLoggedIn, setIsLoggedIn] = React.useState(getLoggedInFlag());
+  const [isLoggedIn, setIsLoggedIn] = React.useState(false);
 
   React.useEffect(() => {
-    const onChange = () => setIsLoggedIn(getLoggedInFlag());
-    window.addEventListener("auth:changed", onChange);
-    return () => window.removeEventListener("auth:changed", onChange);
+    const check = () => {
+      const token = getAccessToken();
+
+      if (!token) {
+        setIsLoggedIn(false);
+        return;
+      }
+
+      // ✅ token hết hạn => logout local và cập nhật UI
+      if (isAccessTokenExpired(token)) {
+        clearTokens();
+        setIsLoggedIn(false);
+        window.dispatchEvent(new Event("auth:changed"));
+        return;
+      }
+
+      setIsLoggedIn(true);
+    };
+
+    check();
+
+    // ✅ tự check định kỳ để hết hạn là UI đổi ngay
+    const interval = setInterval(check, 15_000);
+
+    window.addEventListener("auth:changed", check);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("auth:changed", check);
+    };
   }, []);
 
   const pathname = usePathname();
@@ -39,11 +63,8 @@ export default function HeaderPageClient() {
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-3 sm:px-6 lg:px-8">
           <KxLogo />
 
-          <nav className="ml-auto hidden items-center gap-7 md:flex">
-            <MegaMenu kind="jobs" />
-            <MegaMenu kind="cv" />
-            <MegaMenu kind="tools" />
-            <MegaMenu kind="guide" />
+          <nav className="hidden items-center gap-7 md:flex">
+            <Link href={"/cv"}>Tạo CV</Link>
             <Link
               href="/pricing"
               className="flex items-center text-[15px] font-medium text-slate-700 hover:text-slate-900"
@@ -75,7 +96,6 @@ export default function HeaderPageClient() {
             )}
           </div>
 
-          {/* Mobile */}
           <div className="ml-auto md:hidden">
             <button
               aria-label="Open menu"

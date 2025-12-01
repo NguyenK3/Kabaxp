@@ -1,7 +1,9 @@
 import SubscriptionDashboardPage from "@/components/admins/subscriptions/SubscriptionDashboardPage";
 import { redirect } from "next/navigation";
+import TopNav from "@/components/admins/home/TopNav";
+import * as React from "react";
 
-const SubscriptionsPage = ({
+const SubscriptionsAdminPage = ({
   searchParams,
 }: {
   searchParams: { companyId?: string; companyName?: string };
@@ -13,7 +15,12 @@ const SubscriptionsPage = ({
   if (!companyId) {
     redirect("/admin/subscriptions/select-company");
   }
-  return <SubscriptionDashboardPage />;
+  return (
+    <>
+      <TopNav />
+      <SubscriptionDashboardPage />
+    </>
+  );
 };
 
-export default SubscriptionsPage;
+export default SubscriptionsAdminPage;

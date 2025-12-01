@@ -991,11 +991,15 @@ export function RelatedJobItem({
   company,
   location,
   salary,
+  href = "#",
+  hint,
 }: {
   title: string;
   company: string;
   location: string;
   salary: string;
+  href?: string;
+  hint?: string;
 }) {
   return (
     <motion.div
@@ -1010,7 +1014,7 @@ export function RelatedJobItem({
       </div>
       <div className="min-w-0 flex-1">
         <Link
-          href="#"
+          href={href}
           className="line-clamp-1 font-medium text-neutral-900 hover:underline"
         >
           {title}
