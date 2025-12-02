@@ -1,9 +1,15 @@
 export function getApiBase() {
   const env = process.env.NEXT_PUBLIC_API_BASE?.trim();
-  if (env) return env.replace(/\/+$/, "");
-  if (typeof window !== "undefined")
-    return window.location.origin.replace(/\/+$/, "");
-  return "";
+  const base = env
+    ? env.replace(/\/+$/, "")
+    : typeof window !== "undefined"
+      ? window.location.origin.replace(/\/+$/, "")
+      : "";
+
+  if (typeof window !== "undefined") {
+    console.log("[API_BASE]", base);
+  }
+  return base;
 }
 
 export async function fetchJSON(path: string, init: RequestInit = {}) {
