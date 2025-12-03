@@ -373,7 +373,8 @@ function JobCard({
                 size="sm"
                 className="h-8 rounded-full px-3 text-xs md:px-4"
               >
-                <Send className="mr-1 size-3.5" /> Ứng tuyển ngay
+                <Send className="mr-1 size-3.5" />
+                <Link href={`/jobs/details/${job.id}`}>Ứng tuyển ngay</Link>
               </Button>
               <Button
                 size="icon"
