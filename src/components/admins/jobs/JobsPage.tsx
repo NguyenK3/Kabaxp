@@ -2016,14 +2016,14 @@ export default function JobsPage({
             value="list"
             className="gap-1"
           >
-            <Briefcase className="h-4 w-4" /> Danh sách
+            <Briefcase className="h-4 w-4" /> Danh sách công ty
           </TabsTrigger>
-          <TabsTrigger
-            value="dash"
-            className="gap-1"
-          >
-            <BarChart3 className="h-4 w-4" /> Dashboard
-          </TabsTrigger>
+          {/*<TabsTrigger*/}
+          {/*  value="dash"*/}
+          {/*  className="gap-1"*/}
+          {/*>*/}
+          {/*  <BarChart3 className="h-4 w-4" /> Dashboard*/}
+          {/*</TabsTrigger>*/}
         </TabsList>
 
         {/* LIST TAB */}
