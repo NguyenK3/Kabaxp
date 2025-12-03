@@ -462,7 +462,7 @@ export default function CheckoutLauncher({
   function goCreateCompany() {
     const returnUrl =
       typeof window !== "undefined" ? window.location.href : "/";
-    const url = `/admin/company/onboarding?from=checkout&planCode=${encodeURIComponent(
+    const url = `/company/onboarding?from=checkout&planCode=${encodeURIComponent(
       selected || ""
     )}&returnTo=${encodeURIComponent(returnUrl)}`;
     router.push(url);
