@@ -16,8 +16,6 @@ const SearchPage = () => {
         <HeaderPageClient />
         <main>
           <JobSearchPage />
-
-          <JobSearchPage />
         </main>
         <FooterSearch />
       </div>

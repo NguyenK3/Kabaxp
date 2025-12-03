@@ -66,7 +66,7 @@ import {
 } from "@/components/ui/select";
 import { api } from "@/components/admins/company/api";
 import { isEmployeeWithToken } from "@/components/admins/jobs/jobsApi";
-import TopNav from "@/components/admins/home/TopNav";
+import TopNav from "@/components/admins/home/company/TopNav";
 
 // ===== Types (tối giản theo service) =====
 type UserLite = { id: number; displayName?: string | null };

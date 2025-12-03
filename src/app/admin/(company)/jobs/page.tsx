@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import JobsPage from "@/components/admins/jobs/JobsPage";
-import TopNav from "@/components/admins/home/TopNav";
+import TopNav from "@/components/admins/home/company/TopNav";
 import React from "react";
 
 // ✅ Không gõ cứng kiểu PageProps nữa, để `any` cho Next tự thoả PageProps

@@ -80,7 +80,7 @@ const FooterSearch = () => {
   };
 
   return (
-    <footer className="border-t border-slate-200 bg-gradient-to-b from-slate-900 via-slate-950 to-black text-slate-100">
+    <footer className="mt-10 border-t border-slate-200 bg-gradient-to-b from-slate-900 via-slate-950 to-black text-slate-100">
       <motion.div
         className="mx-auto flex max-w-6xl flex-col gap-10 px-4 py-10 md:gap-12 md:px-6 md:py-14 lg:py-16"
         variants={footerVariants}

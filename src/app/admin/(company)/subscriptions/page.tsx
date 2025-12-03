@@ -1,6 +1,6 @@
 import SubscriptionDashboardPage from "@/components/admins/subscriptions/SubscriptionDashboardPage";
 import { redirect } from "next/navigation";
-import TopNav from "@/components/admins/home/TopNav";
+import TopNav from "@/components/admins/home/company/TopNav";
 import * as React from "react";
 
 const SubscriptionsAdminPage = async (props: any) => {

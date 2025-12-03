@@ -65,6 +65,7 @@ export default function HeaderPageClient() {
 
           <nav className="hidden items-center gap-7 md:flex">
             <Link href={"/cv"}>Tạo CV</Link>
+            <Link href={"/company"}>Giới thiệu công ty</Link>
             <Link
               href="/pricing"
               className="flex items-center text-[15px] font-medium text-slate-700 hover:text-slate-900"

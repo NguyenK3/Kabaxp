@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import AdminDashboardDefaultAi from "@/components/admins/home/AdminDashboardDefaultAi";
+import AdminDashboardDefaultAi from "@/components/admins/home/company/AdminDashboardDefaultAi";
 
 const AdminDashBoardPage = async (props: any) => {
   const searchParams = (await props?.searchParams) as

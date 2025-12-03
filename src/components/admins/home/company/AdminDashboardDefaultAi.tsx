@@ -4,7 +4,7 @@ import * as React from "react";
 // Đường dẫn này bạn chỉnh cho đúng với cấu trúc project của bạn.
 // Ở đây giả sử AdminDashboardDefaultAi.tsx và CompanyAiDashboardPage.tsx cùng thư mục.
 import { CompanyAiDashboardShell } from "./CompanyAiDashboardPage";
-import TopNav from "@/components/admins/home/TopNav";
+import TopNav from "@/components/admins/home/company/TopNav";
 
 type AdminDashboardDefaultAiProps = {
   companyId: number;
