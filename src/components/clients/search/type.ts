@@ -1,1 +1,1 @@
-type WorkKey = "fullTime" | "partTime" | "remote" | "hybrid";
+type WorkKey = "full_time" | "partTime" | "remote" | "hybrid";

@@ -31,13 +31,13 @@ export const CompanyInfoSection = ({
       iconBgColor: "bg-red-100",
       iconColor: "text-red-600",
     },
-    {
-      icon: Building2,
-      value: companyStats.openPositions,
-      label: "Vị trí tuyển dụng",
-      iconBgColor: "bg-red-100",
-      iconColor: "text-red-600",
-    },
+    // {
+    //   icon: Building2,
+    //   value: companyStats.openPositions,
+    //   label: "Vị trí tuyển dụng",
+    //   iconBgColor: "bg-red-100",
+    //   iconColor: "text-red-600",
+    // },
     {
       icon: Star,
       value: companyStats.averageRating,
@@ -55,7 +55,7 @@ export const CompanyInfoSection = ({
           subtitle="Tìm hiểu sâu hơn về lịch sử, quy mô và những thành tựu của chúng tôi"
           className="animate-fade-in-up"
         />
-        <div className="mb-16 grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-4">
+        <div className="mb-16 grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
           {stats.map((stat, index) => (
             <CompanyStatCard
               key={index}

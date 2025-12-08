@@ -14,31 +14,21 @@ import {
 import { Input } from "@/components/ui/input";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { fetchJSON } from "@/components/clients/auth/lib/api";
+import { setAccessToken, setRefreshToken } from "@/api/token";
 
 function getNext(sp: ReturnType<typeof useSearchParams>) {
   const n = sp.get("next");
   return n && n.startsWith("/") ? n : "/";
 }
 
-type OtpRequestResponse = {
-  ok: boolean;
-  to?: string;
-  challenge?: string;
-  expiresInSec?: number;
-};
-
 export default function OtpVerifyUIClient() {
   const router = useRouter();
   const sp = useSearchParams();
   const next = getNext(sp);
 
-  // Email là bắt buộc cho BE
+  // Email có thể truyền qua query (?email=...) hoặc user tự nhập
   const initialEmail = sp.get("email") || "";
   const [email, setEmail] = React.useState<string>(initialEmail.trim());
-
-  // BE có thể trả challenge sau bước verify email-link (không bắt buộc)
-  const initialChallenge = sp.get("challenge") || "";
-  const [challenge, setChallenge] = React.useState<string>(initialChallenge);
 
   const [code, setCode] = React.useState<string[]>(Array(6).fill(""));
   const [error, setError] = React.useState<string | null>(null);
@@ -54,6 +44,9 @@ export default function OtpVerifyUIClient() {
       Array.from({ length: 6 }).map(() => React.createRef<HTMLInputElement>()),
     []
   );
+
+  // tránh auto request 2 lần (React StrictMode dev)
+  const autoRequestedRef = React.useRef(false);
 
   function setDigit(idx: number, v: string) {
     if (!/^[0-9]?$/.test(v)) return;
@@ -89,22 +82,21 @@ export default function OtpVerifyUIClient() {
     setError(null);
     try {
       if (!isEmailValid) throw new Error("Vui lòng nhập email hợp lệ.");
-      const payload: any = { email };
-      if (challenge) payload.challenge = challenge;
 
-      const res = (await fetchJSON("/auth/otp/request", {
+      await fetchJSON("/auth/otp/request", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ email }),
         credentials: "include",
-      })) as OtpRequestResponse;
+      });
 
-      if (res?.challenge && !challenge) setChallenge(res.challenge);
-      setSentTo(res?.to ?? email);
-      setExpiresIn(
-        typeof res?.expiresInSec === "number" ? res.expiresInSec : 300
-      );
+      // BE trả { success: true }, FE tự set UI cho phù hợp
+      setSentTo(email);
+      // TTL OTP: 10 phút như comment trong auth.service.ts
+      setExpiresIn(600);
       setResendAt(Date.now() + 30_000); // cooldown 30s
+      // reset code mỗi lần gửi lại
+      setCode(Array(6).fill(""));
     } catch (e: any) {
       setError(e?.message ?? "Không thể gửi OTP. Vui lòng thử lại sau.");
     } finally {
@@ -120,15 +112,19 @@ export default function OtpVerifyUIClient() {
       if (value.length !== 6) throw new Error("Vui lòng nhập đủ 6 số.");
       if (!isEmailValid) throw new Error("Vui lòng nhập email hợp lệ.");
 
-      const payload: any = { code: value, email };
-      if (challenge) payload.challenge = challenge;
-
-      await fetchJSON("/auth/otp/verify", {
+      // Lấy JSON trả về từ BE
+      const json = await fetchJSON("/auth/otp/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ code: value, email }),
         credentials: "include",
       });
+
+      // Lưu token giống flow login bằng mật khẩu
+      if (json?.accessToken) setAccessToken(json.accessToken);
+      if (json?.refreshToken) setRefreshToken(json.refreshToken);
+
+      // Thông báo cho toàn bộ app & điều hướng
       window.dispatchEvent(new Event("auth:changed"));
       router.replace(next || "/");
     } catch (e: any) {
@@ -138,11 +134,16 @@ export default function OtpVerifyUIClient() {
     }
   }
 
-  // Auto-request khi URL đã có email
+  // Auto request OTP nếu URL đã có sẵn email (truyền từ màn login / magic link)
   React.useEffect(() => {
-    if (isEmailValid) requestOtp();
+    if (!initialEmail) return;
+    if (!isEmailValid) return;
+    if (autoRequestedRef.current) return;
+
+    autoRequestedRef.current = true;
+    void requestOtp();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isEmailValid, challenge]);
+  }, [initialEmail, isEmailValid]);
 
   // Tick để update countdown UI
   const [, tick] = React.useState(0);
@@ -162,7 +163,7 @@ export default function OtpVerifyUIClient() {
             <ShieldCheck className="h-5 w-5" />
             Xác minh OTP
           </CardTitle>
-          <CardDescription>Nhập 6 số OTP để tiếp tục</CardDescription>
+          <CardDescription>Nhập 6 số OTP để tiếp tục đăng nhập</CardDescription>
         </CardHeader>
 
         <CardContent className="grid gap-4">

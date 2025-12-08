@@ -75,6 +75,13 @@ export default function CompanyPublicDetailPage({
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
 
+  const [status, setStatus] = useState<"PENDING" | "APPROVED" | "REJECTED">(
+    "PENDING"
+  );
+
+  // id review mà admin đang chỉnh (có thể set từ list phía dưới)
+  const [currentReviewId, setCurrentReviewId] = useState<number | null>(null);
+
   useEffect(() => {
     (async () => {
       try {
@@ -101,6 +108,30 @@ export default function CompanyPublicDetailPage({
       }
     })();
   }, [id]);
+
+  async function updateReviewStatus() {
+    try {
+      if (!currentReviewId) {
+        toast.error("Chưa chọn review để cập nhật");
+        return;
+      }
+
+      // body chỉ gửi status – backend map sang Prisma.CompanyReviewUpdateInput
+      await api(`/companies/${id}/reviews/${currentReviewId}`, {
+        method: "PATCH",
+        body: JSON.stringify({ status }),
+      });
+
+      toast.success("Đã cập nhật trạng thái review");
+      // Refresh lại danh sách review đã duyệt (nếu cần)
+      const rs = await api<Review[]>(`/companies/${id}/reviews`);
+      setReviews(rs || []);
+    } catch (e: any) {
+      toast.error("Cập nhật trạng thái thất bại", {
+        description: e?.message ?? "Đã có lỗi xảy ra",
+      });
+    }
+  }
 
   async function submitReview() {
     try {
@@ -203,27 +234,89 @@ export default function CompanyPublicDetailPage({
           </CardContent>
         </Card>
 
+        {/*<Card>*/}
+        {/*  <CardHeader>*/}
+        {/*    <CardTitle className="flex items-center gap-2">*/}
+        {/*      <MessageSquareMore className="h-5 w-5" /> Gửi Review*/}
+        {/*    </CardTitle>*/}
+        {/*    <CardDescription>Review sẽ ở trạng thái PENDING</CardDescription>*/}
+        {/*  </CardHeader>*/}
+        {/*  <CardContent className="grid gap-3">*/}
+        {/*    <div className="grid gap-2">*/}
+        {/*      <Label>Reviewer ID</Label>*/}
+        {/*      <Input*/}
+        {/*        type="number"*/}
+        {/*        value={reviewerId}*/}
+        {/*        onChange={(e) =>*/}
+        {/*          setReviewerId(*/}
+        {/*            e.target.value === "" ? "" : e.target.valueAsNumber*/}
+        {/*          )*/}
+        {/*        }*/}
+        {/*        placeholder="123"*/}
+        {/*      />*/}
+        {/*    </div>*/}
+        {/*    <div className="grid gap-2">*/}
+        {/*      <Label>Rating (1-5)</Label>*/}
+        {/*      <Input*/}
+        {/*        type="number"*/}
+        {/*        value={rating}*/}
+        {/*        min={1}*/}
+        {/*        max={5}*/}
+        {/*        onChange={(e) =>*/}
+        {/*          setRating(e.target.value === "" ? "" : e.target.valueAsNumber)*/}
+        {/*        }*/}
+        {/*        placeholder="5"*/}
+        {/*      />*/}
+        {/*    </div>*/}
+        {/*    <div className="grid gap-2">*/}
+        {/*      <Label>Tiêu đề</Label>*/}
+        {/*      <Input*/}
+        {/*        value={title}*/}
+        {/*        onChange={(e) => setTitle(e.target.value)}*/}
+        {/*        placeholder="Tuyệt vời!"*/}
+        {/*      />*/}
+        {/*    </div>*/}
+        {/*    <div className="grid gap-2">*/}
+        {/*      <Label>Nội dung</Label>*/}
+        {/*      <Textarea*/}
+        {/*        rows={4}*/}
+        {/*        value={content}*/}
+        {/*        onChange={(e) => setContent(e.target.value)}*/}
+        {/*        placeholder="..."*/}
+        {/*      />*/}
+        {/*    </div>*/}
+        {/*    <Button*/}
+        {/*      onClick={submitReview}*/}
+        {/*      className="gap-2"*/}
+        {/*    >*/}
+        {/*      <SendHorizonal className="h-4 w-4" /> Gửi review*/}
+        {/*    </Button>*/}
+        {/*  </CardContent>*/}
+        {/*</Card>*/}
+
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <MessageSquareMore className="h-5 w-5" /> Gửi Review
+              <MessageSquareMore className="h-5 w-5" /> Quản lý review
             </CardTitle>
-            <CardDescription>Review sẽ ở trạng thái PENDING</CardDescription>
+            <CardDescription>
+              Chỉ có thể thay đổi trạng thái review. Nội dung review là do user
+              gửi.
+            </CardDescription>
           </CardHeader>
+
           <CardContent className="grid gap-3">
+            {/* Thông tin review – chỉ đọc */}
             <div className="grid gap-2">
               <Label>Reviewer ID</Label>
               <Input
                 type="number"
                 value={reviewerId}
-                onChange={(e) =>
-                  setReviewerId(
-                    e.target.value === "" ? "" : e.target.valueAsNumber
-                  )
-                }
-                placeholder="123"
+                disabled
+                readOnly
               />
             </div>
+
             <div className="grid gap-2">
               <Label>Rating (1-5)</Label>
               <Input
@@ -231,34 +324,53 @@ export default function CompanyPublicDetailPage({
                 value={rating}
                 min={1}
                 max={5}
-                onChange={(e) =>
-                  setRating(e.target.value === "" ? "" : e.target.valueAsNumber)
-                }
-                placeholder="5"
+                disabled
+                readOnly
               />
             </div>
+
             <div className="grid gap-2">
               <Label>Tiêu đề</Label>
               <Input
                 value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="Tuyệt vời!"
+                disabled
+                readOnly
               />
             </div>
+
             <div className="grid gap-2">
               <Label>Nội dung</Label>
               <Textarea
                 rows={4}
                 value={content}
-                onChange={(e) => setContent(e.target.value)}
-                placeholder="..."
+                disabled
+                readOnly
               />
             </div>
+
+            {/* Trạng thái – field DUY NHẤT được phép chỉnh sửa */}
+            <div className="grid gap-2">
+              <Label>Trạng thái</Label>
+              <select
+                value={status}
+                onChange={(e) =>
+                  setStatus(
+                    e.target.value as "PENDING" | "APPROVED" | "REJECTED"
+                  )
+                }
+                className="border-input bg-background focus-visible:ring-ring h-10 rounded-md border px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2"
+              >
+                <option value="PENDING">PENDING</option>
+                <option value="APPROVED">APPROVED</option>
+                <option value="REJECTED">REJECTED</option>
+              </select>
+            </div>
+
             <Button
-              onClick={submitReview}
-              className="gap-2"
+              onClick={updateReviewStatus}
+              className="mt-2 gap-2"
             >
-              <SendHorizonal className="h-4 w-4" /> Gửi review
+              <SendHorizonal className="h-4 w-4" /> Cập nhật trạng thái
             </Button>
           </CardContent>
         </Card>

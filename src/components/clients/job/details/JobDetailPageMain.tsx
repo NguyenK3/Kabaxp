@@ -184,8 +184,8 @@ export default function JobDetailPageMain({
         { id: "phuc-loi", label: "Phúc lợi" },
         { id: "quy-trinh", label: "Quy trình" },
         { id: "cong-ty", label: "Công ty" },
-        { id: "faq", label: "FAQ" },
-        { id: "goi-y", label: "Gợi ý" },
+        // { id: "faq", label: "FAQ" },
+        // { id: "goi-y", label: "Gợi ý" },
       ] as const,
     []
   );
@@ -692,92 +692,92 @@ export default function JobDetailPageMain({
           </div>
         </Section>
 
-        {/* Process */}
-        <Section
-          id="quy-trinh"
-          header={
-            <SectionHeader
-              icon={ChevronRight}
-              title="Quy trình tuyển dụng"
-              description="Từ nộp hồ sơ đến nhận việc"
-              hue="sky"
-            />
-          }
-        >
-          <Timeline
-            steps={[
-              {
-                title: "Nộp CV",
-                desc: "Qua ứng dụng/website hoặc tại chi nhánh.",
-                hint: "Chuẩn PDF/DOCX",
-              },
-              {
-                title: "Phỏng vấn HR",
-                desc: "Trao đổi văn hoá, kinh nghiệm 20–30 phút.",
-              },
-              {
-                title: "Phỏng vấn Quản lý",
-                desc: "Bài tập tình huống, đánh giá ca thực tế.",
-              },
-              {
-                title: "Thử việc",
-                desc: "2 tuần – 1 tháng, đánh giá KPI & phù hợp.",
-              },
-              { title: "Nhận việc", desc: "Ký HĐLĐ & Onboarding 3–5 ngày." },
-            ]}
-          />
-          <div className="mt-4 rounded-xl border bg-sky-50 p-4 text-sm text-sky-900 ring-1 ring-sky-200">
-            Mẹo: Mang theo CMND/CCCD bản gốc khi phỏng vấn để đối chiếu.
-          </div>
-        </Section>
+        {/*/!* Process *!/*/}
+        {/*<Section*/}
+        {/*  id="quy-trinh"*/}
+        {/*  header={*/}
+        {/*    <SectionHeader*/}
+        {/*      icon={ChevronRight}*/}
+        {/*      title="Quy trình tuyển dụng"*/}
+        {/*      description="Từ nộp hồ sơ đến nhận việc"*/}
+        {/*      hue="sky"*/}
+        {/*    />*/}
+        {/*  }*/}
+        {/*>*/}
+        {/*  <Timeline*/}
+        {/*    steps={[*/}
+        {/*      {*/}
+        {/*        title: "Nộp CV",*/}
+        {/*        desc: "Qua ứng dụng/website hoặc tại chi nhánh.",*/}
+        {/*        hint: "Chuẩn PDF/DOCX",*/}
+        {/*      },*/}
+        {/*      {*/}
+        {/*        title: "Phỏng vấn HR",*/}
+        {/*        desc: "Trao đổi văn hoá, kinh nghiệm 20–30 phút.",*/}
+        {/*      },*/}
+        {/*      {*/}
+        {/*        title: "Phỏng vấn Quản lý",*/}
+        {/*        desc: "Bài tập tình huống, đánh giá ca thực tế.",*/}
+        {/*      },*/}
+        {/*      {*/}
+        {/*        title: "Thử việc",*/}
+        {/*        desc: "2 tuần – 1 tháng, đánh giá KPI & phù hợp.",*/}
+        {/*      },*/}
+        {/*      { title: "Nhận việc", desc: "Ký HĐLĐ & Onboarding 3–5 ngày." },*/}
+        {/*    ]}*/}
+        {/*  />*/}
+        {/*  <div className="mt-4 rounded-xl border bg-sky-50 p-4 text-sm text-sky-900 ring-1 ring-sky-200">*/}
+        {/*    Mẹo: Mang theo CMND/CCCD bản gốc khi phỏng vấn để đối chiếu.*/}
+        {/*  </div>*/}
+        {/*</Section>*/}
 
-        {/* FAQ */}
-        <Section
-          id="faq"
-          header={
-            <SectionHeader
-              icon={MessageCircleQuestion}
-              title="Câu hỏi thường gặp"
-              description="Thông tin nhanh cho ứng viên"
-              hue="violet"
-            />
-          }
-        >
-          <Accordion
-            type="single"
-            collapsible
-            className="w-full"
-          >
-            {[
-              {
-                q: "Có yêu cầu đồng phục không?",
-                a: "Có, công ty cấp phát miễn phí theo size của bạn.",
-              },
-              {
-                q: "Lịch làm có xoay ca?",
-                a: "Có, xếp lịch theo tuần, ưu tiên cân bằng cuối tuần/ban đêm.",
-              },
-              {
-                q: "Thử việc hưởng 100% lương?",
-                a: "Từ 85–100% tuỳ cấp bậc, có thưởng KPI nếu hoàn thành sớm.",
-              },
-              {
-                q: "Có hỗ trợ gửi xe?",
-                a: "Có, hỗ trợ toàn phần tại điểm làm việc.",
-              },
-            ].map((i, n) => (
-              <AccordionItem
-                key={n}
-                value={`faq-${n}`}
-              >
-                <AccordionTrigger className="text-left">{i.q}</AccordionTrigger>
-                <AccordionContent className="text-sm text-neutral-700">
-                  {i.a}
-                </AccordionContent>
-              </AccordionItem>
-            ))}
-          </Accordion>
-        </Section>
+        {/*/!* FAQ *!/*/}
+        {/*<Section*/}
+        {/*  id="faq"*/}
+        {/*  header={*/}
+        {/*    <SectionHeader*/}
+        {/*      icon={MessageCircleQuestion}*/}
+        {/*      title="Câu hỏi thường gặp"*/}
+        {/*      description="Thông tin nhanh cho ứng viên"*/}
+        {/*      hue="violet"*/}
+        {/*    />*/}
+        {/*  }*/}
+        {/*>*/}
+        {/*  <Accordion*/}
+        {/*    type="single"*/}
+        {/*    collapsible*/}
+        {/*    className="w-full"*/}
+        {/*  >*/}
+        {/*    {[*/}
+        {/*      {*/}
+        {/*        q: "Có yêu cầu đồng phục không?",*/}
+        {/*        a: "Có, công ty cấp phát miễn phí theo size của bạn.",*/}
+        {/*      },*/}
+        {/*      {*/}
+        {/*        q: "Lịch làm có xoay ca?",*/}
+        {/*        a: "Có, xếp lịch theo tuần, ưu tiên cân bằng cuối tuần/ban đêm.",*/}
+        {/*      },*/}
+        {/*      {*/}
+        {/*        q: "Thử việc hưởng 100% lương?",*/}
+        {/*        a: "Từ 85–100% tuỳ cấp bậc, có thưởng KPI nếu hoàn thành sớm.",*/}
+        {/*      },*/}
+        {/*      {*/}
+        {/*        q: "Có hỗ trợ gửi xe?",*/}
+        {/*        a: "Có, hỗ trợ toàn phần tại điểm làm việc.",*/}
+        {/*      },*/}
+        {/*    ].map((i, n) => (*/}
+        {/*      <AccordionItem*/}
+        {/*        key={n}*/}
+        {/*        value={`faq-${n}`}*/}
+        {/*      >*/}
+        {/*        <AccordionTrigger className="text-left">{i.q}</AccordionTrigger>*/}
+        {/*        <AccordionContent className="text-sm text-neutral-700">*/}
+        {/*          {i.a}*/}
+        {/*        </AccordionContent>*/}
+        {/*      </AccordionItem>*/}
+        {/*    ))}*/}
+        {/*  </Accordion>*/}
+        {/*</Section>*/}
 
         {/* Related jobs */}
         {/* Related jobs / Gợi ý việc làm cho user */}
@@ -1096,13 +1096,13 @@ export default function JobDetailPageMain({
                 </li>
               </ul>
               <div className="grid grid-cols-2 gap-2">
-                <Link
-                  href="https://example.com/promo/courses"
-                  target="_blank"
-                  className="inline-flex items-center justify-center rounded-lg bg-emerald-600 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-700"
-                >
-                  Nhận ưu đãi
-                </Link>
+                {/*<Link*/}
+                {/*  href="https://example.com/promo/courses"*/}
+                {/*  target="_blank"*/}
+                {/*  className="inline-flex items-center justify-center rounded-lg bg-emerald-600 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-700"*/}
+                {/*>*/}
+                {/*  Nhận ưu đãi*/}
+                {/*</Link>*/}
                 <Link
                   href="/cv"
                   target="_blank"

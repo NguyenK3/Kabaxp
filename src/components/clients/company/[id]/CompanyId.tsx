@@ -140,19 +140,19 @@ export function CompanyId({
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="w-64">
-            <CompanySuggestInput
-              onSelectAction={(cid) => {
-                window.location.href = `/company/${cid}`;
-              }}
-            />
-          </div>
-          <ButtonCompany
-            nameButton={"Theo dõi công ty"}
-            iconPrevious={Plus}
-          />
-        </div>
+        {/*<div className="flex items-center gap-3">*/}
+        {/*  <div className="w-64">*/}
+        {/*    <CompanySuggestInput*/}
+        {/*      onSelectAction={(cid) => {*/}
+        {/*        window.location.href = `/company/${cid}`;*/}
+        {/*      }}*/}
+        {/*    />*/}
+        {/*  </div>*/}
+        {/*  <ButtonCompany*/}
+        {/*    nameButton={"Theo dõi công ty"}*/}
+        {/*    iconPrevious={Plus}*/}
+        {/*  />*/}
+        {/*</div>*/}
       </div>
 
       <Tabs
@@ -181,6 +181,7 @@ export function CompanyId({
                 (aboutUI ? (
                   <AboutCompany
                     about={aboutUI}
+                    companyId={id}
                     companyName={displayName}
                     reviewsData={reviewsData || undefined}
                     leadershipTeam={leaders}

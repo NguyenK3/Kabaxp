@@ -75,7 +75,7 @@ function LabeledIconSelect({
 }) {
   return (
     <div className="relative isolate">
-      <div className="flex min-h-12 items-center gap-2 rounded-xl border border-sky-100 bg-white/80 p-2 backdrop-blur supports-[backdrop-filter]:bg-white/60">
+      <div className="flex min-h-12 items-center gap-2 truncate rounded-xl border border-sky-100 bg-white/80 p-2 backdrop-blur supports-[backdrop-filter]:bg-white/60">
         <Icon className="h-4 w-4 shrink-0 text-sky-600" />
         <Select
           aria-label={label}

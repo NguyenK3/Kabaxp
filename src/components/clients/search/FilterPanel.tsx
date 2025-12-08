@@ -1,732 +1,4 @@
-// // // ========== Redesigned FilterPanel (complex, icon-rich, collapsible, no Switch bugs) ==========
-// // import {
-// //   Briefcase,
-// //   Clock,
-// //   Coins,
-// //   DollarSign,
-// //   Gift,
-// //   GraduationCap,
-// //   Home,
-// //   Laptop,
-// //   Plane,
-// //   Search,
-// //   ShieldCheck,
-// //   SlidersHorizontal,
-// //   X,
-// // } from "lucide-react";
-// // import { Button, Chip, Input } from "@heroui/react";
-// // import React from "react";
-// // import CollapsibleSection from "@/components/clients/search/CollapsibleSection";
-// // import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-// // import { Checkbox } from "@/components/ui/checkbox";
-// // import { categories, expOptions } from "@/components/clients/search/mockData";
-// //
-// // function FilterPanel({
-// //   onApply,
-// // }: {
-// //   onApply?: (payload: {
-// //     categories: Set<string>;
-// //     exp: string;
-// //     salary: { min: string; max: string };
-// //     work: Record<WorkKey, boolean>;
-// //     benefits: Set<string>;
-// //   }) => void;
-// // }) {
-// //   // Local states (independent from hero search bar)
-// //   const [selectedCategories, setSelectedCategories] = React.useState<
-// //     Set<string>
-// //   >(new Set(["se"]));
-// //   const [exp, setExp] = React.useState("all");
-// //   const [salary, setSalary] = React.useState<{ min: string; max: string }>({
-// //     min: "",
-// //     max: "",
-// //   });
-// //   const [work, setWork] = React.useState<Record<WorkKey, boolean>>({
-// //     fullTime: true,
-// //     partTime: false,
-// //     remote: false,
-// //     hybrid: false,
-// //   });
-// //   const benefits = [
-// //     { key: "ins", label: "Bảo hiểm đầy đủ", Icon: ShieldCheck },
-// //     { key: "t13", label: "Lương tháng 13", Icon: Gift },
-// //     { key: "esop", label: "Stock/ESOP", Icon: Coins },
-// //     { key: "train", label: "Đào tạo", Icon: GraduationCap },
-// //     { key: "device", label: "Thiết bị riêng", Icon: Laptop },
-// //     { key: "trip", label: "Du lịch công ty", Icon: Plane },
-// //   ] as const;
-// //   const [selectedBenefits, setSelectedBenefits] = React.useState<Set<string>>(
-// //     new Set()
-// //   );
-// //
-// //   type ToggleFn = (value: string, nextChecked?: boolean) => void;
-// //
-// //   const toggleCategory: ToggleFn = (value, nextChecked) => {
-// //     setSelectedCategories((prev) => {
-// //       const next = new Set(prev); // không mutate trực tiếp prev
-// //       const shouldAdd = nextChecked ?? !next.has(value);
-// //       if (shouldAdd) next.add(value);
-// //       else next.delete(value);
-// //       return next; // luôn return Set mới
-// //     });
-// //   };
-// //
-// //   const toggleBenefit: ToggleFn = (value, nextChecked) => {
-// //     setSelectedBenefits((prev) => {
-// //       const next = new Set(prev);
-// //       const shouldAdd = nextChecked ?? !next.has(value);
-// //       if (shouldAdd) next.add(value);
-// //       else next.delete(value);
-// //       return next;
-// //     });
-// //   };
-// //
-// //   const toggleWork = (key: WorkKey) => {
-// //     setWork((prev) => ({ ...prev, [key]: !prev[key] }));
-// //   };
-// //
-// //   const resetAll = () => {
-// //     setSelectedCategories(new Set(["se"]));
-// //     setExp("all");
-// //     setSalary({ min: "", max: "" });
-// //     setWork({ fullTime: true, partTime: false, remote: false, hybrid: false });
-// //     setSelectedBenefits(new Set());
-// //   };
-// //
-// //   // Build selected chips summary
-// //   const chips: Array<{ key: string; label: string; onClear: () => void }> = [];
-// //   selectedCategories.forEach((c) => {
-// //     const item = categories.find((x) => x.value === c);
-// //     if (item)
-// //       chips.push({
-// //         key: `cat-${c}`,
-// //         label: item.label,
-// //         onClear: () => toggleCategory(c),
-// //       });
-// //   });
-// //   if (exp !== "all")
-// //     chips.push({
-// //       key: `exp-${exp}`,
-// //       label: expOptions.find((e) => e.value === exp)?.label || "Kinh nghiệm",
-// //       onClear: () => setExp("all"),
-// //     });
-// //   if (salary.min)
-// //     chips.push({
-// //       key: "smin",
-// //       label: `≥ ${salary.min} triệu`,
-// //       onClear: () => setSalary((s) => ({ ...s, min: "" })),
-// //     });
-// //   if (salary.max)
-// //     chips.push({
-// //       key: "smax",
-// //       label: `≤ ${salary.max} triệu`,
-// //       onClear: () => setSalary((s) => ({ ...s, max: "" })),
-// //     });
-// //   (Object.entries(work) as Array<[WorkKey, boolean]>).forEach(([k, v]) => {
-// //     if (v)
-// //       chips.push({
-// //         key: `work-${k}`,
-// //         label: (
-// //           {
-// //             fullTime: "Full-time",
-// //             partTime: "Part-time",
-// //             remote: "Remote",
-// //             hybrid: "Hybrid",
-// //           } as any
-// //         )[k],
-// //         onClear: () => toggleWork(k),
-// //       });
-// //   });
-// //   selectedBenefits.forEach((b) => {
-// //     const it = (benefits as any).find((x: any) => x.key === b);
-// //     if (it)
-// //       chips.push({
-// //         key: `ben-${b}`,
-// //         label: it.label,
-// //         onClear: () => toggleBenefit(b),
-// //       });
-// //   });
-// //
-// //   return (
-// //     <div className="space-y-4">
-// //       {/* Selected summary */}
-// //       <div className="rounded-2xl border border-sky-100 bg-white/70 p-3">
-// //         <div className="mb-2 flex items-center gap-2">
-// //           <SlidersHorizontal className="h-4 w-4 text-sky-600" />
-// //           <div className="fonts-medium">Bộ lọc đã chọn</div>
-// //         </div>
-// //         {chips.length === 0 ? (
-// //           <div className="text-foreground/60 text-sm">
-// //             Chưa chọn bộ lọc nào.
-// //           </div>
-// //         ) : (
-// //           <div className="flex flex-wrap gap-2">
-// //             {chips.map((c) => (
-// //               <Chip
-// //                 key={c.key}
-// //                 variant="flat"
-// //                 color="primary"
-// //                 endContent={
-// //                   <button
-// //                     onClick={c.onClear}
-// //                     aria-label={`Bỏ ${c.label}`}
-// //                     className="ml-1 opacity-70 hover:opacity-100"
-// //                   >
-// //                     <X className="h-3.5 w-3.5" />
-// //                   </button>
-// //                 }
-// //               >
-// //                 {c.label}
-// //               </Chip>
-// //             ))}
-// //           </div>
-// //         )}
-// //       </div>
-// //
-// //       {/* Categories */}
-// //       <CollapsibleSection
-// //         title="Theo danh mục nghề"
-// //         Icon={Briefcase}
-// //         defaultOpen
-// //       >
-// //         <div className="space-y-2">
-// //           {categories.map((c) => (
-// //             <label
-// //               key={c.value}
-// //               className="flex cursor-pointer items-center justify-between rounded-xl border border-sky-100 bg-white/60 p-2 hover:bg-white"
-// //             >
-// //               <div className="flex items-center gap-2">
-// //                 <Briefcase className="h-4 w-4 text-sky-600" />
-// //                 <span className="text-sm">{c.label}</span>
-// //               </div>
-// //               <Checkbox
-// //                 id={`cat-${c.value}`}
-// //                 checked={selectedCategories.has(c.value)}
-// //                 onCheckedChange={() => toggleCategory(c.value)}
-// //               />
-// //             </label>
-// //           ))}
-// //         </div>
-// //       </CollapsibleSection>
-// //
-// //       {/* Experience */}
-// //       <CollapsibleSection
-// //         title="Kinh nghiệm"
-// //         Icon={GraduationCap}
-// //       >
-// //         <RadioGroup
-// //           value={exp}
-// //           onValueChange={setExp}
-// //           className="space-y-2"
-// //         >
-// //           {expOptions.map((r) => (
-// //             <label
-// //               key={r.value}
-// //               className="flex cursor-pointer items-center justify-between rounded-xl border border-sky-100 bg-white/60 p-2 hover:bg-white"
-// //             >
-// //               <div className="flex items-center gap-2">
-// //                 <GraduationCap className="h-4 w-4 text-sky-600" />
-// //                 <span className="text-sm">{r.label}</span>
-// //               </div>
-// //               <RadioGroupItem
-// //                 id={`exp-${r.value}`}
-// //                 value={r.value}
-// //               />
-// //             </label>
-// //           ))}
-// //         </RadioGroup>
-// //       </CollapsibleSection>
-// //
-// //       {/* Salary */}
-// //       <CollapsibleSection
-// //         title="Mức lương (triệu)"
-// //         Icon={DollarSign}
-// //       >
-// //         <div className="space-y-3">
-// //           <div className="grid grid-cols-2 gap-2">
-// //             <Input
-// //               type="number"
-// //               aria-label="Lương tối thiểu"
-// //               placeholder="Tối thiểu"
-// //               value={salary.min}
-// //               onValueChange={(v) => setSalary((s) => ({ ...s, min: v }))}
-// //               startContent={<DollarSign className="h-4 w-4 text-sky-600" />}
-// //             />
-// //             <Input
-// //               type="number"
-// //               aria-label="Lương tối đa"
-// //               placeholder="Tối đa"
-// //               value={salary.max}
-// //               onValueChange={(v) => setSalary((s) => ({ ...s, max: v }))}
-// //               startContent={<DollarSign className="h-4 w-4 text-sky-600" />}
-// //             />
-// //           </div>
-// //           {/* Visual range bar */}
-// //           <div className="relative h-2 w-full rounded-full bg-sky-100">
-// //             <div
-// //               className="absolute h-2 rounded-full bg-gradient-to-r from-sky-400 to-indigo-500"
-// //               style={{
-// //                 left: `${Math.max(0, Math.min(100, Number(salary.min) || 0))}%`,
-// //                 width: `${Math.max(0, (Number(salary.max) || 100) - (Number(salary.min) || 0))}%`,
-// //               }}
-// //             />
-// //           </div>
-// //           <div className="flex flex-wrap gap-2">
-// //             {[
-// //               { k: "lt15", label: "< 15", min: "", max: "15" },
-// //               { k: "15-30", label: "15 - 30", min: "15", max: "30" },
-// //               { k: "30-50", label: "30 - 50", min: "30", max: "50" },
-// //               { k: ">50", label: "> 50", min: "50", max: "" },
-// //             ].map((q) => (
-// //               <Button
-// //                 key={q.k}
-// //                 size="sm"
-// //                 variant="flat"
-// //                 onPress={() => setSalary({ min: q.min, max: q.max })}
-// //               >
-// //                 {q.label}
-// //               </Button>
-// //             ))}
-// //           </div>
-// //         </div>
-// //       </CollapsibleSection>
-// //
-// //       {/* Work types */}
-// //       <CollapsibleSection
-// //         title="Hình thức làm việc"
-// //         Icon={Home}
-// //       >
-// //         <div className="grid grid-cols-2 gap-2">
-// //           <button
-// //             onClick={() => toggleWork("fullTime")}
-// //             className={`flex items-center gap-2 rounded-xl border p-2 ${work.fullTime ? "border-sky-400 bg-sky-50" : "border-sky-100 bg-white/60 hover:bg-white"}`}
-// //           >
-// //             <Briefcase className="h-4 w-4 text-sky-600" />
-// //             <span className="text-sm">Full-time</span>
-// //           </button>
-// //           <button
-// //             onClick={() => toggleWork("partTime")}
-// //             className={`flex items-center gap-2 rounded-xl border p-2 ${work.partTime ? "border-sky-400 bg-sky-50" : "border-sky-100 bg-white/60 hover:bg-white"}`}
-// //           >
-// //             <Clock className="h-4 w-4 text-sky-600" />
-// //             <span className="text-sm">Part-time</span>
-// //           </button>
-// //           <button
-// //             onClick={() => toggleWork("remote")}
-// //             className={`flex items-center gap-2 rounded-xl border p-2 ${work.remote ? "border-sky-400 bg-sky-50" : "border-sky-100 bg-white/60 hover:bg-white"}`}
-// //           >
-// //             <Laptop className="h-4 w-4 text-sky-600" />
-// //             <span className="text-sm">Remote</span>
-// //           </button>
-// //           <button
-// //             onClick={() => toggleWork("hybrid")}
-// //             className={`flex items-center gap-2 rounded-xl border p-2 ${work.hybrid ? "border-sky-400 bg-sky-50" : "border-sky-100 bg-white/60 hover:bg-white"}`}
-// //           >
-// //             <Home className="h-4 w-4 text-sky-600" />
-// //             <span className="text-sm">Hybrid</span>
-// //           </button>
-// //         </div>
-// //       </CollapsibleSection>
-// //
-// //       {/* Benefits */}
-// //       <CollapsibleSection
-// //         title="Phúc lợi"
-// //         Icon={ShieldCheck}
-// //       >
-// //         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-// //           {benefits.map(({ key, label, Icon }) => (
-// //             <label
-// //               key={key}
-// //               className="flex cursor-pointer items-center justify-between rounded-xl border border-sky-100 bg-white/60 p-2 hover:bg-white"
-// //             >
-// //               <div className="flex items-center gap-2">
-// //                 <Icon className="h-4 w-4 text-sky-600" />
-// //                 <span className="text-sm">{label}</span>
-// //               </div>
-// //               <Checkbox
-// //                 checked={selectedBenefits.has(key)}
-// //                 onCheckedChange={() => toggleBenefit(key)}
-// //               />
-// //             </label>
-// //           ))}
-// //         </div>
-// //       </CollapsibleSection>
-// //
-// //       {/* Actions */}
-// //       <div className="flex gap-2">
-// //         <Button
-// //           variant="flat"
-// //           className="flex-1"
-// //           onPress={resetAll}
-// //         >
-// //           Xoá lọc
-// //         </Button>
-// //         <Button
-// //           color="primary"
-// //           className="flex-1"
-// //           startContent={<Search className="h-4 w-4" />}
-// //           onPress={() =>
-// //             onApply?.({
-// //               categories: selectedCategories,
-// //               exp,
-// //               salary,
-// //               work,
-// //               benefits: selectedBenefits,
-// //             })
-// //           }
-// //         >
-// //           Áp dụng
-// //         </Button>
-// //       </div>
-// //     </div>
-// //   );
-// // }
-// //
-// // export default FilterPanel;
-// import React from "react";
-// import {
-//   Briefcase,
-//   Clock,
-//   Coins,
-//   DollarSign,
-//   Gift,
-//   GraduationCap,
-//   Home,
-//   Laptop,
-//   Search,
-//   ShieldCheck,
-//   SlidersHorizontal,
-//   X,
-// } from "lucide-react";
-// import { categories, expOptions } from "@/components/clients/search/mockData";
-// import { Button, Chip, Input } from "@heroui/react";
-// import CollapsibleSection from "@/components/clients/search/CollapsibleSection";
-// import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-// import { Checkbox } from "@/components/ui/checkbox";
-//
-// export type WorkKey = "remote" | "hybrid" | "on_site"; // khớp Job.typeJob
-//
-// function FilterPanel({
-//   onApply,
-// }: {
-//   onApply?: (payload: {
-//     categories: Set<string>; // UI -> parent map sang industries
-//     exp: string; // UI -> parent map sang experienceYearsMin/Max
-//     salary: { min: string; max: string }; // triệu VND
-//     work: Record<WorkKey, boolean>; // -> workTypes[]
-//     benefits: Set<string>; // đã dùng code backend
-//   }) => void;
-// }) {
-//   const [selectedCategories, setSelectedCategories] = React.useState<
-//     Set<string>
-//   >(new Set(["all"]));
-//   const [exp, setExp] = React.useState("all");
-//   const [salary, setSalary] = React.useState<{ min: string; max: string }>({
-//     min: "",
-//     max: "",
-//   });
-//   const [work, setWork] = React.useState<Record<WorkKey, boolean>>({
-//     remote: false,
-//     hybrid: false,
-//     on_site: false,
-//   });
-//
-//   // benefits: dùng code backend/seed
-//   const benefits = [
-//     { key: "health_insurance", label: "Bảo hiểm sức khoẻ", Icon: ShieldCheck },
-//     { key: "13th_salary", label: "Lương tháng 13", Icon: Gift },
-//     { key: "stock_option", label: "Cổ phiếu ESOP", Icon: Coins },
-//     { key: "training_budget", label: "Ngân sách đào tạo", Icon: GraduationCap },
-//     { key: "paid_leave", label: "Nghỉ phép có lương", Icon: Clock },
-//     { key: "remote_allowance", label: "Trợ cấp remote", Icon: Laptop },
-//   ] as const;
-//   const [selectedBenefits, setSelectedBenefits] = React.useState<Set<string>>(
-//     new Set()
-//   );
-//
-//   type ToggleFn = (value: string, nextChecked?: boolean) => void;
-//
-//   const toggleCategory: ToggleFn = (value, nextChecked) => {
-//     setSelectedCategories((prev) => {
-//       const next = new Set(prev);
-//       const shouldAdd = nextChecked ?? !next.has(value);
-//       if (shouldAdd) next.add(value);
-//       else next.delete(value);
-//       return next;
-//     });
-//   };
-//
-//   const toggleBenefit: ToggleFn = (value, nextChecked) => {
-//     setSelectedBenefits((prev) => {
-//       const next = new Set(prev);
-//       const shouldAdd = nextChecked ?? !next.has(value);
-//       if (shouldAdd) next.add(value);
-//       else next.delete(value);
-//       return next;
-//     });
-//   };
-//
-//   const toggleWork = (key: WorkKey) => {
-//     setWork((prev) => ({ ...prev, [key]: !prev[key] }));
-//   };
-//
-//   const resetAll = () => {
-//     setSelectedCategories(new Set(["all"]));
-//     setExp("all");
-//     setSalary({ min: "", max: "" });
-//     setWork({ remote: false, hybrid: false, on_site: false });
-//     setSelectedBenefits(new Set());
-//   };
-//
-//   // summary chips
-//   const chips: Array<{ key: string; label: string; onClear: () => void }> = [];
-//   selectedCategories.forEach((c) => {
-//     if (c === "all") return;
-//     const item = categories.find((x) => x.value === c);
-//     if (item)
-//       chips.push({
-//         key: `cat-${c}`,
-//         label: item.label,
-//         onClear: () => toggleCategory(c),
-//       });
-//   });
-//   if (exp !== "all")
-//     chips.push({
-//       key: `exp-${exp}`,
-//       label: expOptions.find((e) => e.value === exp)?.label || "Kinh nghiệm",
-//       onClear: () => setExp("all"),
-//     });
-//   if (salary.min)
-//     chips.push({
-//       key: "smin",
-//       label: `≥ ${salary.min} triệu`,
-//       onClear: () => setSalary((s) => ({ ...s, min: "" })),
-//     });
-//   if (salary.max)
-//     chips.push({
-//       key: "smax",
-//       label: `≤ ${salary.max} triệu`,
-//       onClear: () => setSalary((s) => ({ ...s, max: "" })),
-//     });
-//   (Object.entries(work) as Array<[WorkKey, boolean]>).forEach(([k, v]) => {
-//     if (v)
-//       chips.push({
-//         key: `work-${k}`,
-//         label: k.replace("_", "-"),
-//         onClear: () => toggleWork(k),
-//       });
-//   });
-//   selectedBenefits.forEach((b) => {
-//     const it = (benefits as any).find((x: any) => x.key === b);
-//     if (it)
-//       chips.push({
-//         key: `ben-${b}`,
-//         label: it.label,
-//         onClear: () => toggleBenefit(b),
-//       });
-//   });
-//
-//   return (
-//     <div className="space-y-4">
-//       <div className="rounded-2xl border border-sky-100 bg-white/70 p-3">
-//         <div className="mb-2 flex items-center gap-2">
-//           <SlidersHorizontal className="h-4 w-4 text-sky-600" />
-//           <div className="fonts-medium">Bộ lọc đã chọn</div>
-//         </div>
-//         {chips.length === 0 ? (
-//           <div className="text-foreground/60 text-sm">
-//             Chưa chọn bộ lọc nào.
-//           </div>
-//         ) : (
-//           <div className="flex flex-wrap gap-2">
-//             {chips.map((c) => (
-//               <Chip
-//                 key={c.key}
-//                 variant="flat"
-//                 color="primary"
-//                 endContent={
-//                   <button
-//                     onClick={c.onClear}
-//                     aria-label={`Bỏ ${c.label}`}
-//                     className="ml-1 opacity-70 hover:opacity-100"
-//                   >
-//                     <X className="h-3.5 w-3.5" />
-//                   </button>
-//                 }
-//               >
-//                 {c.label}
-//               </Chip>
-//             ))}
-//           </div>
-//         )}
-//       </div>
-//
-//       {/* Categories */}
-//       <CollapsibleSection
-//         title="Theo danh mục/ngành"
-//         Icon={Briefcase}
-//         defaultOpen
-//       >
-//         <div className="space-y-2">
-//           {categories.map((c) => (
-//             <label
-//               key={c.value}
-//               className="flex cursor-pointer items-center justify-between rounded-xl border border-sky-100 bg-white/60 p-2 hover:bg-white"
-//             >
-//               <div className="flex items-center gap-2">
-//                 <Briefcase className="h-4 w-4 text-sky-600" />
-//                 <span className="text-sm">{c.label}</span>
-//               </div>
-//               <Checkbox
-//                 id={`cat-${c.value}`}
-//                 checked={selectedCategories.has(c.value)}
-//                 onCheckedChange={() => toggleCategory(c.value)}
-//               />
-//             </label>
-//           ))}
-//         </div>
-//       </CollapsibleSection>
-//
-//       {/* Experience */}
-//       <CollapsibleSection
-//         title="Kinh nghiệm"
-//         Icon={GraduationCap}
-//       >
-//         <RadioGroup
-//           value={exp}
-//           onValueChange={setExp}
-//           className="space-y-2"
-//         >
-//           {expOptions.map((r) => (
-//             <label
-//               key={r.value}
-//               className="flex cursor-pointer items-center justify-between rounded-xl border border-sky-100 bg-white/60 p-2 hover:bg-white"
-//             >
-//               <div className="flex items-center gap-2">
-//                 <GraduationCap className="h-4 w-4 text-sky-600" />
-//                 <span className="text-sm">{r.label}</span>
-//               </div>
-//               <RadioGroupItem
-//                 id={`exp-${r.value}`}
-//                 value={r.value}
-//               />
-//             </label>
-//           ))}
-//         </RadioGroup>
-//       </CollapsibleSection>
-//
-//       {/* Salary */}
-//       <CollapsibleSection
-//         title="Mức lương (triệu)"
-//         Icon={DollarSign}
-//       >
-//         <div className="space-y-3">
-//           <div className="grid grid-cols-2 gap-2">
-//             <Input
-//               type="number"
-//               aria-label="Lương tối thiểu"
-//               placeholder="Tối thiểu"
-//               value={salary.min}
-//               onValueChange={(v) => setSalary((s) => ({ ...s, min: v }))}
-//               startContent={<DollarSign className="h-4 w-4 text-sky-600" />}
-//             />
-//             <Input
-//               type="number"
-//               aria-label="Lương tối đa"
-//               placeholder="Tối đa"
-//               value={salary.max}
-//               onValueChange={(v) => setSalary((s) => ({ ...s, max: v }))}
-//               startContent={<DollarSign className="h-4 w-4 text-sky-600" />}
-//             />
-//           </div>
-//         </div>
-//       </CollapsibleSection>
-//
-//       {/* Work types */}
-//       <CollapsibleSection
-//         title="Hình thức làm việc"
-//         Icon={Home}
-//       >
-//         <div className="grid grid-cols-2 gap-2">
-//           <button
-//             onClick={() => toggleWork("remote")}
-//             className={`flex items-center gap-2 rounded-xl border p-2 ${work.remote ? "border-sky-400 bg-sky-50" : "border-sky-100 bg-white/60 hover:bg-white"}`}
-//           >
-//             <Laptop className="h-4 w-4 text-sky-600" />
-//             <span className="text-sm">Remote</span>
-//           </button>
-//           <button
-//             onClick={() => toggleWork("hybrid")}
-//             className={`flex items-center gap-2 rounded-xl border p-2 ${work.hybrid ? "border-sky-400 bg-sky-50" : "border-sky-100 bg-white/60 hover:bg-white"}`}
-//           >
-//             <Home className="h-4 w-4 text-sky-600" />
-//             <span className="text-sm">Hybrid</span>
-//           </button>
-//           <button
-//             onClick={() => toggleWork("on_site")}
-//             className={`flex items-center gap-2 rounded-xl border p-2 ${work.on_site ? "border-sky-400 bg-sky-50" : "border-sky-100 bg-white/60 hover:bg-white"}`}
-//           >
-//             <Home className="h-4 w-4 text-sky-600" />
-//             <span className="text-sm">On-site</span>
-//           </button>
-//         </div>
-//       </CollapsibleSection>
-//
-//       {/* Benefits */}
-//       <CollapsibleSection
-//         title="Phúc lợi"
-//         Icon={ShieldCheck}
-//       >
-//         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-//           {benefits.map(({ key, label, Icon }) => (
-//             <label
-//               key={key}
-//               className="flex cursor-pointer items-center justify-between rounded-xl border border-sky-100 bg-white/60 p-2 hover:bg-white"
-//             >
-//               <div className="flex items-center gap-2">
-//                 <Icon className="h-4 w-4 text-sky-600" />
-//                 <span className="text-sm">{label}</span>
-//               </div>
-//               <Checkbox
-//                 checked={selectedBenefits.has(key)}
-//                 onCheckedChange={() => toggleBenefit(key)}
-//               />
-//             </label>
-//           ))}
-//         </div>
-//       </CollapsibleSection>
-//
-//       {/* Actions */}
-//       <div className="flex gap-2">
-//         <Button
-//           variant="flat"
-//           className="flex-1"
-//           onPress={resetAll}
-//         >
-//           Xoá lọc
-//         </Button>
-//         <Button
-//           color="primary"
-//           className="flex-1"
-//           startContent={<Search className="h-4 w-4" />}
-//           onPress={() =>
-//             onApply?.({
-//               categories: selectedCategories,
-//               exp,
-//               salary,
-//               work,
-//               benefits: selectedBenefits,
-//             })
-//           }
-//         >
-//           Áp dụng
-//         </Button>
-//       </div>
-//     </div>
-//   );
-// }
-//
-// export default FilterPanel;
+"use client";
 
 import React from "react";
 import {
@@ -738,29 +10,42 @@ import {
   GraduationCap,
   Home,
   Laptop,
-  Search,
   ShieldCheck,
   SlidersHorizontal,
   X,
 } from "lucide-react";
-import { categories, expOptions } from "@/components/clients/search/mockData";
+import { expOptions } from "@/components/clients/search/mockData";
 import { Button, Chip, Input } from "@heroui/react";
 import CollapsibleSection from "@/components/clients/search/CollapsibleSection";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Checkbox } from "@/components/ui/checkbox";
+import { toast } from "sonner";
 
-export type WorkKey = "remote" | "hybrid" | "on_site"; // khớp Job.typeJob
+export type WorkKey = "remote" | "hybrid" | "on_site" | "full_time";
+
+export type PanelPayload = {
+  categories: Set<string>;
+  exp: string;
+  salary: { min: string; max: string };
+  work: Record<WorkKey, boolean>;
+  benefits: Set<string>;
+};
+
+type CurrencyCode = "VND" | "USD" | "EUR";
+
+type CategoryOption = {
+  value: string;
+  label: string;
+};
+
+const CURRENCY_OPTIONS: CurrencyCode[] = ["VND", "USD", "EUR"];
 
 function FilterPanel({
   onApply,
+  categories,
 }: {
-  onApply?: (payload: {
-    categories: Set<string>; // UI -> parent map sang industries
-    exp: string; // UI -> parent map sang experienceYearsMin/Max
-    salary: { min: string; max: string }; // triệu VND
-    work: Record<WorkKey, boolean>; // -> workTypes[]
-    benefits: Set<string>; // đã dùng code backend
-  }) => void;
+  onApply?: (payload: PanelPayload) => void;
+  categories: CategoryOption[];
 }) {
   const [selectedCategories, setSelectedCategories] = React.useState<
     Set<string>
@@ -770,14 +55,18 @@ function FilterPanel({
     min: "",
     max: "",
   });
+  const [currency, setCurrency] = React.useState<CurrencyCode>("VND");
   const [work, setWork] = React.useState<Record<WorkKey, boolean>>({
     remote: false,
     hybrid: false,
     on_site: false,
+    full_time: false,
   });
+  const [selectedBenefits, setSelectedBenefits] = React.useState<Set<string>>(
+    new Set()
+  );
 
-  // benefits: dùng code backend/seed
-  const benefits = [
+  const benefitsList = [
     { key: "health_insurance", label: "Bảo hiểm sức khoẻ", Icon: ShieldCheck },
     { key: "13th_salary", label: "Lương tháng 13", Icon: Gift },
     { key: "stock_option", label: "Cổ phiếu ESOP", Icon: Coins },
@@ -785,22 +74,78 @@ function FilterPanel({
     { key: "paid_leave", label: "Nghỉ phép có lương", Icon: Clock },
     { key: "remote_allowance", label: "Trợ cấp remote", Icon: Laptop },
   ] as const;
-  const [selectedBenefits, setSelectedBenefits] = React.useState<Set<string>>(
-    new Set()
+
+  // ====== categories từ backend + option "Tất cả" ======
+  const categoriesWithAll = React.useMemo(
+    () =>
+      categories && categories.length
+        ? categories.some((c) => c.value === "all")
+          ? categories
+          : [{ value: "all", label: "Tất cả" }, ...categories]
+        : [{ value: "all", label: "Tất cả" }],
+    [categories]
   );
+
+  // Gom state hiện tại thành payload
+  const buildPayload = React.useCallback(
+    (): PanelPayload => ({
+      categories: selectedCategories,
+      exp,
+      salary,
+      work,
+      benefits: selectedBenefits,
+    }),
+    [selectedCategories, exp, salary, work, selectedBenefits]
+  );
+
+  // ⚠️ Quan trọng: chỉ gọi onApply SAU render
+  const didMountRef = React.useRef(false);
+  React.useEffect(() => {
+    if (!onApply) return;
+
+    // Bỏ lần chạy đầu tiên để tránh gọi API ngay khi chưa chọn filter
+    if (!didMountRef.current) {
+      didMountRef.current = true;
+      return;
+    }
+
+    onApply(buildPayload());
+  }, [buildPayload, onApply]);
+
+  // chuẩn hoá số tiền dương
+  const normalizePositiveMoney = (raw: string): string | null => {
+    const trimmed = raw.trim();
+    if (!trimmed) return "";
+    const num = Number(trimmed);
+    if (!Number.isFinite(num)) return null;
+    if (num <= 0) return null;
+    return String(Math.floor(num));
+  };
 
   type ToggleFn = (value: string, nextChecked?: boolean) => void;
 
+  // ========== CATEGORY ==========
   const toggleCategory: ToggleFn = (value, nextChecked) => {
     setSelectedCategories((prev) => {
       const next = new Set(prev);
-      const shouldAdd = nextChecked ?? !next.has(value);
-      if (shouldAdd) next.add(value);
-      else next.delete(value);
+      const isSelected = next.has(value);
+      const willSelect = nextChecked ?? !isSelected;
+
+      if (value === "all") {
+        next.clear();
+        if (willSelect) next.add("all");
+      } else {
+        next.delete("all");
+        if (willSelect) next.add(value);
+        else next.delete(value);
+        if (next.size === 0) next.add("all");
+      }
+
       return next;
     });
   };
 
+  // ========== BENEFITS ==========
   const toggleBenefit: ToggleFn = (value, nextChecked) => {
     setSelectedBenefits((prev) => {
       const next = new Set(prev);
@@ -811,23 +156,96 @@ function FilterPanel({
     });
   };
 
+  // ========== WORK TYPE ==========
   const toggleWork = (key: WorkKey) => {
     setWork((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
+  const handleExpChange = (value: string) => {
+    setExp(value);
+  };
+
+  const handleSalaryMinChange = (raw: string) => {
+    const trimmed = raw.trim();
+
+    if (!trimmed) {
+      setSalary((prev) => ({ ...prev, min: "" }));
+      return;
+    }
+
+    const norm = normalizePositiveMoney(trimmed);
+    if (norm === null) {
+      toast.warning(
+        "Mức lương tối thiểu phải là số dương. Bộ lọc này sẽ không được áp dụng."
+      );
+      setSalary((prev) => ({ ...prev, min: "" }));
+      return;
+    }
+
+    setSalary((prev) => {
+      const min = norm;
+      let max = prev.max;
+      if (max && Number(min) > Number(max)) {
+        max = min;
+        toast.info(
+          "Lương tối thiểu lớn hơn lương tối đa, hệ thống đã điều chỉnh lương tối đa bằng lương tối thiểu."
+        );
+      }
+      return { min, max };
+    });
+  };
+
+  const handleSalaryMaxChange = (raw: string) => {
+    const trimmed = raw.trim();
+
+    if (!trimmed) {
+      setSalary((prev) => ({ ...prev, max: "" }));
+      return;
+    }
+
+    const norm = normalizePositiveMoney(trimmed);
+    if (norm === null) {
+      toast.warning(
+        "Mức lương tối đa phải là số dương. Bộ lọc này sẽ không được áp dụng."
+      );
+      setSalary((prev) => ({ ...prev, max: "" }));
+      return;
+    }
+
+    setSalary((prev) => {
+      const max = norm;
+      let min = prev.min;
+      if (min && Number(max) < Number(min)) {
+        min = max;
+        toast.info(
+          "Lương tối đa nhỏ hơn lương tối thiểu, hệ thống đã điều chỉnh lương tối thiểu bằng lương tối đa."
+        );
+      }
+      return { min, max };
+    });
+  };
+
+  const handleCurrencyChange = (val: CurrencyCode) => {
+    setCurrency(val);
+    toast.info(`Đơn vị tiền tệ: ${val}. Giá trị nhập vẫn tính theo "triệu".`);
+    // currency chỉ phục vụ UI, không ảnh hưởng payload gửi lên backend
+  };
+
   const resetAll = () => {
-    setSelectedCategories(new Set(["all"]));
+    setSelectedCategories(new Set<string>(["all"]));
     setExp("all");
     setSalary({ min: "", max: "" });
-    setWork({ remote: false, hybrid: false, on_site: false });
-    setSelectedBenefits(new Set());
+    setCurrency("VND");
+    setWork({ remote: false, hybrid: false, on_site: false, full_time: false });
+    setSelectedBenefits(new Set<string>());
+    toast.info("Đã xoá toàn bộ bộ lọc.");
   };
 
   // summary chips
   const chips: Array<{ key: string; label: string; onClear: () => void }> = [];
   selectedCategories.forEach((c) => {
     if (c === "all") return;
-    const item = categories.find((x) => x.value === c);
+    const item = categoriesWithAll.find((x) => x.value === c);
     if (item)
       chips.push({
         key: `cat-${c}`,
@@ -839,19 +257,19 @@ function FilterPanel({
     chips.push({
       key: `exp-${exp}`,
       label: expOptions.find((e) => e.value === exp)?.label || "Kinh nghiệm",
-      onClear: () => setExp("all"),
+      onClear: () => handleExpChange("all"),
     });
   if (salary.min)
     chips.push({
       key: "smin",
-      label: `≥ ${salary.min} triệu`,
-      onClear: () => setSalary((s) => ({ ...s, min: "" })),
+      label: `≥ ${salary.min} ${currency}`,
+      onClear: () => handleSalaryMinChange(""),
     });
   if (salary.max)
     chips.push({
       key: "smax",
-      label: `≤ ${salary.max} triệu`,
-      onClear: () => setSalary((s) => ({ ...s, max: "" })),
+      label: `≤ ${salary.max} ${currency}`,
+      onClear: () => handleSalaryMaxChange(""),
     });
   (Object.entries(work) as Array<[WorkKey, boolean]>).forEach(([k, v]) => {
     if (v)
@@ -862,7 +280,7 @@ function FilterPanel({
       });
   });
   selectedBenefits.forEach((b) => {
-    const it = (benefits as any).find((x: any) => x.key === b);
+    const it = benefitsList.find((x) => x.key === b);
     if (it)
       chips.push({
         key: `ben-${b}`,
@@ -873,6 +291,7 @@ function FilterPanel({
 
   return (
     <div className="space-y-4">
+      {/* summary */}
       <div className="rounded-2xl border border-sky-100 bg-white/70 p-3">
         <div className="mb-2 flex items-center gap-2">
           <SlidersHorizontal className="h-4 w-4 text-sky-600" />
@@ -913,7 +332,7 @@ function FilterPanel({
         defaultOpen
       >
         <div className="space-y-2">
-          {categories.map((c) => (
+          {categoriesWithAll.map((c) => (
             <label
               key={c.value}
               className="flex cursor-pointer items-center justify-between rounded-xl border border-sky-100 bg-white/60 p-2 hover:bg-white"
@@ -932,37 +351,45 @@ function FilterPanel({
         </div>
       </CollapsibleSection>
 
-      {/* Experience */}
+      {/* Kinh nghiệm – gọn hơn */}
       <CollapsibleSection
         title="Kinh nghiệm"
         Icon={GraduationCap}
       >
         <RadioGroup
           value={exp}
-          onValueChange={setExp}
-          className="space-y-2"
+          onValueChange={handleExpChange}
+          className="flex flex-wrap gap-2"
         >
-          {expOptions.map((r) => (
-            <label
-              key={r.value}
-              className="flex cursor-pointer items-center justify-between rounded-xl border border-sky-100 bg-white/60 p-2 hover:bg-white"
-            >
-              <div className="flex items-center gap-2">
-                <GraduationCap className="h-4 w-4 text-sky-600" />
-                <span className="text-sm">{r.label}</span>
-              </div>
-              <RadioGroupItem
-                id={`exp-${r.value}`}
-                value={r.value}
-              />
-            </label>
-          ))}
+          {expOptions.map((r) => {
+            const isActive = exp === r.value;
+            return (
+              <label
+                key={r.value}
+                className={`group inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs transition-all md:text-sm ${
+                  isActive
+                    ? "border-sky-500 bg-sky-50 text-sky-700 shadow-sm"
+                    : "text-foreground/80 border-sky-100 bg-white/60 hover:bg-white"
+                }`}
+              >
+                {r.value === "all" && (
+                  <GraduationCap className="h-3.5 w-3.5 text-sky-600" />
+                )}
+                <span className="whitespace-nowrap">{r.label}</span>
+                <RadioGroupItem
+                  id={`exp-${r.value}`}
+                  value={r.value}
+                  className="sr-only"
+                />
+              </label>
+            );
+          })}
         </RadioGroup>
       </CollapsibleSection>
 
-      {/* Salary */}
+      {/* Salary + currency */}
       <CollapsibleSection
-        title="Mức lương (triệu)"
+        title={`Mức lương (${currency})`}
         Icon={DollarSign}
       >
         <div className="space-y-3">
@@ -972,7 +399,7 @@ function FilterPanel({
               aria-label="Lương tối thiểu"
               placeholder="Tối thiểu"
               value={salary.min}
-              onValueChange={(v) => setSalary((s) => ({ ...s, min: v }))}
+              onValueChange={handleSalaryMinChange}
               startContent={<DollarSign className="h-4 w-4 text-sky-600" />}
             />
             <Input
@@ -980,10 +407,31 @@ function FilterPanel({
               aria-label="Lương tối đa"
               placeholder="Tối đa"
               value={salary.max}
-              onValueChange={(v) => setSalary((s) => ({ ...s, max: v }))}
+              onValueChange={handleSalaryMaxChange}
               startContent={<DollarSign className="h-4 w-4 text-sky-600" />}
             />
           </div>
+
+          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+            <span className="mr-1">Đơn vị tiền tệ:</span>
+            {CURRENCY_OPTIONS.map((opt) => (
+              <Button
+                key={opt}
+                size="sm"
+                radius="full"
+                variant={currency === opt ? "solid" : "flat"}
+                className="h-7 px-3 text-xs"
+                onPress={() => handleCurrencyChange(opt)}
+              >
+                {opt}
+              </Button>
+            ))}
+          </div>
+
+          <p className="text-[11px] text-slate-500">
+            Giá trị nhập tính theo <strong>triệu</strong> {currency}. Ví dụ: 15
+            =&gt; 15 triệu {currency}.
+          </p>
         </div>
       </CollapsibleSection>
 
@@ -1026,34 +474,22 @@ function FilterPanel({
             <Home className="h-4 w-4 text-sky-600" />
             <span className="text-sm">On-site</span>
           </button>
+          <button
+            onClick={() => toggleWork("full_time")}
+            className={`flex items-center gap-2 rounded-xl border p-2 ${
+              work.on_site
+                ? "border-sky-400 bg-sky-50"
+                : "border-sky-100 bg-white/60 hover:bg-white"
+            }`}
+          >
+            <Home className="h-4 w-4 text-sky-600" />
+            <span className="text-sm">Full time</span>
+          </button>
         </div>
       </CollapsibleSection>
 
-      {/* Benefits */}
-      <CollapsibleSection
-        title="Phúc lợi"
-        Icon={ShieldCheck}
-      >
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {benefits.map(({ key, label, Icon }) => (
-            <label
-              key={key}
-              className="flex cursor-pointer items-center justify-between rounded-xl border border-sky-100 bg-white/60 p-2 hover:bg-white"
-            >
-              <div className="flex items-center gap-2">
-                <Icon className="h-4 w-4 text-sky-600" />
-                <span className="text-sm">{label}</span>
-              </div>
-              <Checkbox
-                checked={selectedBenefits.has(key)}
-                onCheckedChange={() => toggleBenefit(key)}
-              />
-            </label>
-          ))}
-        </div>
-      </CollapsibleSection>
+      {/* Phúc lợi (hiện đang disable, nếu bật lại thì toggleBenefit đã an toàn) */}
 
-      {/* Actions */}
       <div className="flex gap-2">
         <Button
           variant="flat"
@@ -1061,22 +497,6 @@ function FilterPanel({
           onPress={resetAll}
         >
           Xoá lọc
-        </Button>
-        <Button
-          color="primary"
-          className="flex-1"
-          startContent={<Search className="h-4 w-4" />}
-          onPress={() =>
-            onApply?.({
-              categories: selectedCategories,
-              exp,
-              salary,
-              work,
-              benefits: selectedBenefits,
-            })
-          }
-        >
-          Áp dụng
         </Button>
       </div>
     </div>

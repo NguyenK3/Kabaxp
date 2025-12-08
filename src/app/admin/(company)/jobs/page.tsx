@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import JobsPage from "@/components/admins/jobs/JobsPage";
 import TopNav from "@/components/admins/home/company/TopNav";
 import React from "react";
+import HeaderPageClient from "@/components/clients/home/template/HeaderPageClient";
+import FooterSearch from "@/components/shared/FooterSearch";
 
 // ✅ Không gõ cứng kiểu PageProps nữa, để `any` cho Next tự thoả PageProps
 export default async function AdminJobsPage(props: any) {
@@ -21,11 +23,13 @@ export default async function AdminJobsPage(props: any) {
   // render client UI
   return (
     <>
+      <HeaderPageClient />
       <TopNav />
       <JobsPage
         companyId={Number(companyId)}
         companyName={companyName}
       />
+      <FooterSearch />
     </>
   );
 }

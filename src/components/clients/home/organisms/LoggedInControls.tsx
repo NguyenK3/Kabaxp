@@ -188,136 +188,136 @@ function LoggedInControls({
   return (
     <div className="ml-auto flex items-center">
       {/* Notif */}
-      <div
-        className="relative mr-3"
-        ref={notifRef}
-      >
-        <KxIconButton
-          label="Thông báo"
-          onClick={() => {
-            setOpenNotif((v) => !v);
-            setOpenMsg(false);
-            setOpenAvatar(false);
-          }}
-          counter={notifications}
-        >
-          <Bell className="h-5 w-5 text-slate-700" />
-        </KxIconButton>
-        <KxDropdown
-          open={openNotif}
-          title="Thông báo"
-        >
-          {notifications <= 0 ? (
-            <div className="flex flex-col items-center justify-center px-4 py-8 text-center">
-              <div className="mb-3 flex h-20 w-20 items-center justify-center rounded-full bg-slate-100">
-                <span className="text-4xl">🤖</span>
-              </div>
-              <div className="text-sm text-slate-500">
-                Bạn chưa có thông báo nào
-              </div>
-            </div>
-          ) : (
-            <ul className="max-h-80 overflow-auto p-2 text-[15px]">
-              {Array.from({ length: Math.min(5, notifications) }).map(
-                (_, i) => (
-                  <li
-                    key={i}
-                    className="rounded-xl p-3 hover:bg-slate-50"
-                  >
-                    <div className="font-medium text-slate-800">
-                      Thông báo #{i + 1}
-                    </div>
-                    <div className="mt-0.5 text-sm text-slate-500">
-                      Vừa cập nhật
-                    </div>
-                  </li>
-                )
-              )}
-            </ul>
-          )}
-          <div className="border-t border-slate-100 bg-slate-50/60 px-4 py-2 text-right">
-            <a
-              href="#all-notifications"
-              className="text-[13px] font-semibold"
-              style={{ color: brand.green }}
-            >
-              Xem tất cả →
-            </a>
-          </div>
-        </KxDropdown>
-      </div>
+      {/*<div*/}
+      {/*  className="relative mr-3"*/}
+      {/*  ref={notifRef}*/}
+      {/*>*/}
+      {/*  <KxIconButton*/}
+      {/*    label="Thông báo"*/}
+      {/*    onClick={() => {*/}
+      {/*      setOpenNotif((v) => !v);*/}
+      {/*      setOpenMsg(false);*/}
+      {/*      setOpenAvatar(false);*/}
+      {/*    }}*/}
+      {/*    counter={notifications}*/}
+      {/*  >*/}
+      {/*    <Bell className="h-5 w-5 text-slate-700" />*/}
+      {/*  </KxIconButton>*/}
+      {/*  <KxDropdown*/}
+      {/*    open={openNotif}*/}
+      {/*    title="Thông báo"*/}
+      {/*  >*/}
+      {/*    {notifications <= 0 ? (*/}
+      {/*      <div className="flex flex-col items-center justify-center px-4 py-8 text-center">*/}
+      {/*        <div className="mb-3 flex h-20 w-20 items-center justify-center rounded-full bg-slate-100">*/}
+      {/*          <span className="text-4xl">🤖</span>*/}
+      {/*        </div>*/}
+      {/*        <div className="text-sm text-slate-500">*/}
+      {/*          Bạn chưa có thông báo nào*/}
+      {/*        </div>*/}
+      {/*      </div>*/}
+      {/*    ) : (*/}
+      {/*      <ul className="max-h-80 overflow-auto p-2 text-[15px]">*/}
+      {/*        {Array.from({ length: Math.min(5, notifications) }).map(*/}
+      {/*          (_, i) => (*/}
+      {/*            <li*/}
+      {/*              key={i}*/}
+      {/*              className="rounded-xl p-3 hover:bg-slate-50"*/}
+      {/*            >*/}
+      {/*              <div className="font-medium text-slate-800">*/}
+      {/*                Thông báo #{i + 1}*/}
+      {/*              </div>*/}
+      {/*              <div className="mt-0.5 text-sm text-slate-500">*/}
+      {/*                Vừa cập nhật*/}
+      {/*              </div>*/}
+      {/*            </li>*/}
+      {/*          )*/}
+      {/*        )}*/}
+      {/*      </ul>*/}
+      {/*    )}*/}
+      {/*    <div className="border-t border-slate-100 bg-slate-50/60 px-4 py-2 text-right">*/}
+      {/*      <a*/}
+      {/*        href="#all-notifications"*/}
+      {/*        className="text-[13px] font-semibold"*/}
+      {/*        style={{ color: brand.green }}*/}
+      {/*      >*/}
+      {/*        Xem tất cả →*/}
+      {/*      </a>*/}
+      {/*    </div>*/}
+      {/*  </KxDropdown>*/}
+      {/*</div>*/}
 
       {/* Messages */}
-      <div
-        className="relative mr-3"
-        ref={msgRef}
-      >
-        <KxIconButton
-          label="Tin nhắn"
-          onClick={() => {
-            setOpenMsg((v) => !v);
-            setOpenNotif(false);
-            setOpenAvatar(false);
-          }}
-          counter={messages}
-        >
-          <MessageCircleMore className="h-5 w-5 text-slate-700" />
-        </KxIconButton>
-        <KxDropdown
-          open={openMsg}
-          title="Tin nhắn"
-          widthClass="w-[22rem]"
-        >
-          {messages <= 0 ? (
-            <div className="flex flex-col items-center justify-center px-4 py-8 text-center">
-              <div className="mb-3 flex h-20 w-20 items-center justify-center rounded-full bg-slate-100">
-                <span className="text-4xl">💬</span>
-              </div>
-              <div className="text-sm text-slate-500">
-                Bạn chưa có tin nhắn nào
-              </div>
-            </div>
-          ) : (
-            <ul className="max-h-80 overflow-auto p-2 text-[15px]">
-              {Array.from({ length: Math.min(5, messages) }).map((_, i) => (
-                <li
-                  key={i}
-                  className="flex items-start gap-3 rounded-xl p-3 hover:bg-slate-50"
-                >
-                  <img
-                    src={avatarUrl}
-                    alt="avatar"
-                    className="h-11 w-11 rounded-full object-cover"
-                    referrerPolicy="no-referrer"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between">
-                      <div className="truncate font-semibold text-slate-800">
-                        Người dùng {i + 1}
-                      </div>
-                      <span className="shrink-0 text-xs text-slate-400">
-                        2 phút
-                      </span>
-                    </div>
-                    <div className="mt-0.5 truncate text-sm text-slate-500">
-                      Tin nhắn demo #{i + 1} • Xem chi tiết…
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-          <div className="border-t border-slate-100 bg-slate-50/60 px-4 py-2 text-right">
-            <a
-              href="#all-messages"
-              className="text-[13px] font-semibold"
-              style={{ color: brand.green }}
-            >
-              Xem tất cả →
-            </a>
-          </div>
-        </KxDropdown>
-      </div>
+      {/*<div*/}
+      {/*  className="relative mr-3"*/}
+      {/*  ref={msgRef}*/}
+      {/*>*/}
+      {/*  <KxIconButton*/}
+      {/*    label="Tin nhắn"*/}
+      {/*    onClick={() => {*/}
+      {/*      setOpenMsg((v) => !v);*/}
+      {/*      setOpenNotif(false);*/}
+      {/*      setOpenAvatar(false);*/}
+      {/*    }}*/}
+      {/*    counter={messages}*/}
+      {/*  >*/}
+      {/*    <MessageCircleMore className="h-5 w-5 text-slate-700" />*/}
+      {/*  </KxIconButton>*/}
+      {/*  <KxDropdown*/}
+      {/*    open={openMsg}*/}
+      {/*    title="Tin nhắn"*/}
+      {/*    widthClass="w-[22rem]"*/}
+      {/*  >*/}
+      {/*    {messages <= 0 ? (*/}
+      {/*      <div className="flex flex-col items-center justify-center px-4 py-8 text-center">*/}
+      {/*        <div className="mb-3 flex h-20 w-20 items-center justify-center rounded-full bg-slate-100">*/}
+      {/*          <span className="text-4xl">💬</span>*/}
+      {/*        </div>*/}
+      {/*        <div className="text-sm text-slate-500">*/}
+      {/*          Bạn chưa có tin nhắn nào*/}
+      {/*        </div>*/}
+      {/*      </div>*/}
+      {/*    ) : (*/}
+      {/*      <ul className="max-h-80 overflow-auto p-2 text-[15px]">*/}
+      {/*        {Array.from({ length: Math.min(5, messages) }).map((_, i) => (*/}
+      {/*          <li*/}
+      {/*            key={i}*/}
+      {/*            className="flex items-start gap-3 rounded-xl p-3 hover:bg-slate-50"*/}
+      {/*          >*/}
+      {/*            <img*/}
+      {/*              src={avatarUrl}*/}
+      {/*              alt="avatar"*/}
+      {/*              className="h-11 w-11 rounded-full object-cover"*/}
+      {/*              referrerPolicy="no-referrer"*/}
+      {/*            />*/}
+      {/*            <div className="min-w-0 flex-1">*/}
+      {/*              <div className="flex items-center justify-between">*/}
+      {/*                <div className="truncate font-semibold text-slate-800">*/}
+      {/*                  Người dùng {i + 1}*/}
+      {/*                </div>*/}
+      {/*                <span className="shrink-0 text-xs text-slate-400">*/}
+      {/*                  2 phút*/}
+      {/*                </span>*/}
+      {/*              </div>*/}
+      {/*              <div className="mt-0.5 truncate text-sm text-slate-500">*/}
+      {/*                Tin nhắn demo #{i + 1} • Xem chi tiết…*/}
+      {/*              </div>*/}
+      {/*            </div>*/}
+      {/*          </li>*/}
+      {/*        ))}*/}
+      {/*      </ul>*/}
+      {/*    )}*/}
+      {/*    <div className="border-t border-slate-100 bg-slate-50/60 px-4 py-2 text-right">*/}
+      {/*      <a*/}
+      {/*        href="#all-messages"*/}
+      {/*        className="text-[13px] font-semibold"*/}
+      {/*        style={{ color: brand.green }}*/}
+      {/*      >*/}
+      {/*        Xem tất cả →*/}
+      {/*      </a>*/}
+      {/*    </div>*/}
+      {/*  </KxDropdown>*/}
+      {/*</div>*/}
 
       {/* Avatar */}
       <div

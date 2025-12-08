@@ -1,4 +1,5 @@
 "use client";
+
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -15,49 +16,34 @@ import { fetchJSON } from "@/components/clients/auth/lib/api";
 
 function getNext(sp: ReturnType<typeof useSearchParams>) {
   const n = sp.get("next");
-  return n && n.startsWith("/") ? n : "/";
+  // Mặc định sau khi verify xong sẽ đưa về trang login
+  return n && n.startsWith("/") ? n : "/auth/login";
 }
 
 export default function VerifyEmailUIClient() {
   const router = useRouter();
   const sp = useSearchParams();
-  const next = getNext(sp);
 
+  const next = getNext(sp);
   const token = sp.get("token") || "";
-  const mode = sp.get("mode") || "verify";
-  const email = sp.get("email") || "";
+  const mode = sp.get("mode") || "verify"; // "verify" (đăng ký) hoặc "magic" (login)
+  const email = (sp.get("email") || "").trim(); // email dùng cho OTP login
 
   const [verifying, setVerifying] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [verified, setVerified] = React.useState(false);
-  const [challenge, setChallenge] = React.useState<string | null>(
-    sp.get("challenge")
-  );
 
   async function runVerify() {
     if (!token) return;
     setVerifying(true);
     setError(null);
     try {
-      const res = (await fetchJSON("/auth/verify-email", {
+      await fetchJSON("/auth/verify-email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token }),
-      })) as any;
+      });
       setVerified(true);
-      if (res?.challenge) setChallenge(res.challenge);
-      // Nếu đang ở chế độ magic: chuyển thẳng sang OTP và mang theo email + challenge
-      if (mode === "magic") {
-        const url =
-          `/auth/otp-verify?next=${encodeURIComponent(next)}` +
-          (email ? `&email=${encodeURIComponent(email)}` : "") +
-          (res?.challenge
-            ? `&challenge=${encodeURIComponent(res.challenge)}`
-            : challenge
-              ? `&challenge=${encodeURIComponent(challenge)}`
-              : "");
-        router.replace(url);
-      }
     } catch (e: any) {
       setError(e?.message ?? "Xác minh email thất bại.");
     } finally {
@@ -66,29 +52,50 @@ export default function VerifyEmailUIClient() {
   }
 
   React.useEffect(() => {
-    if (token) runVerify();
+    if (token) {
+      void runVerify();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
-  function goOtp() {
-    const url =
-      `/auth/otp-verify?next=${encodeURIComponent(next)}` +
-      (email ? `&email=${encodeURIComponent(email)}` : "") +
-      (challenge ? `&challenge=${encodeURIComponent(challenge)}` : "");
-    router.replace(url);
+  function goNext() {
+    // Luồng MAGIC LINK: sau khi verify xong → chuyển sang OTP, kèm theo email & next
+    if (mode === "magic" && email) {
+      const qs = new URLSearchParams();
+      qs.set("email", email);
+      if (next) qs.set("next", next);
+      router.replace(`/auth/otp-verify?${qs.toString()}`);
+      return;
+    }
+
+    // Luồng verify bình thường (đăng ký / forgot-password)
+    router.replace(next);
   }
+
+  const isMagic = mode === "magic";
 
   return (
     <div className="mx-auto max-w-sm p-4">
       <Card>
         <CardHeader>
-          <CardTitle>Xác minh email</CardTitle>
+          <CardTitle>
+            {isMagic ? "Xác minh liên kết đăng nhập" : "Xác minh email"}
+          </CardTitle>
           <CardDescription>
-            {token
-              ? "Đang xác minh liên kết..."
-              : "Nhấn nút bên dưới để tiếp tục."}
+            {!token
+              ? "Không tìm thấy token trên URL. Vui lòng mở lại liên kết trong email."
+              : verifying
+                ? isMagic
+                  ? "Đang xác minh liên kết đăng nhập..."
+                  : "Đang xác minh liên kết..."
+                : verified
+                  ? isMagic
+                    ? "Liên kết đăng nhập hợp lệ. Bạn sắp được chuyển sang bước OTP."
+                    : "Email đã được xác minh thành công."
+                  : "Đang xử lý liên kết xác minh."}
           </CardDescription>
         </CardHeader>
+
         <CardContent className="grid gap-4">
           {error && (
             <Alert variant="destructive">
@@ -98,27 +105,39 @@ export default function VerifyEmailUIClient() {
               </AlertDescription>
             </Alert>
           )}
+
           {!token && (
             <div className="text-muted-foreground text-sm">
-              Không tìm thấy token trên URL. Vui lòng mở lại liên kết trong
-              email.
+              Liên kết xác minh không hợp lệ hoặc đã bị sửa đổi. Vui lòng kiểm
+              tra lại email và nhấp đúng liên kết được gửi.
             </div>
           )}
-          {verified && mode !== "magic" && (
+
+          {verified && (
             <div className="text-muted-foreground text-sm">
-              Email đã được xác minh. Bạn có thể tiếp tục sang bước OTP.
+              {isMagic ? (
+                <>
+                  Liên kết đăng nhập đã được xác minh. Chúng tôi sẽ chuyển bạn
+                  sang bước nhập mã OTP. Mã OTP sẽ được gửi tới email{" "}
+                  <b>{email || "của bạn"}</b>.
+                </>
+              ) : (
+                <>
+                  Email của bạn đã được xác minh. Bạn có thể tiếp tục đến trang
+                  đăng nhập để đăng nhập vào hệ thống.
+                </>
+              )}
             </div>
           )}
         </CardContent>
+
         <CardFooter className="flex items-center justify-end gap-2">
-          {mode !== "magic" && (
-            <Button
-              onClick={goOtp}
-              disabled={verifying}
-            >
-              Tiếp tục sang OTP
-            </Button>
-          )}
+          <Button
+            onClick={goNext}
+            disabled={verifying || !token}
+          >
+            {isMagic ? "Tiếp tục tới bước OTP" : "Đến trang đăng nhập"}
+          </Button>
         </CardFooter>
       </Card>
     </div>

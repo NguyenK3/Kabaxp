@@ -40,6 +40,8 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import CheckoutLauncher from "@/components/clients/checkout/CheckoutLauncher";
+import HeaderPageClient from "@/components/clients/home/template/HeaderPageClient";
+import FooterSearch from "@/components/shared/FooterSearch";
 
 // ============================
 // Types & helpers
@@ -362,7 +364,7 @@ function FeatureMatrix({ plans }: { plans: Plan[] }) {
 // ============================
 // Main Page
 // ============================
-export default function PricingPage() {
+function PricingPage() {
   const [plans, setPlans] = useState<Plan[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<"popular" | "all">("popular");
@@ -423,195 +425,215 @@ export default function PricingPage() {
   };
 
   return (
-    <TooltipProvider delayDuration={200}>
-      <div className="from-background via-background to-background relative isolate min-h-[100svh] overflow-hidden bg-gradient-to-b">
-        <Aurora />
+    <>
+      <HeaderPageClient />
+      <TooltipProvider delayDuration={200}>
+        <div className="from-background via-background to-background relative isolate min-h-[100svh] overflow-hidden bg-gradient-to-b">
+          <Aurora />
 
-        {/* Hero */}
-        <section className="relative z-10 mx-auto w-full max-w-7xl px-4 pb-8 pt-20 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-3xl text-center">
-            <motion.h1
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6 }}
-              className="bg-gradient-to-br from-amber-400 via-rose-400 to-violet-500 bg-clip-text text-4xl font-extrabold tracking-tight text-transparent sm:text-6xl"
-            >
-              Bảng giá tuyển dụng ✨
-            </motion.h1>
-            <motion.p
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.1 }}
-              className="text-muted-foreground mt-4 text-base sm:text-lg"
-            >
-              Chọn gói phù hợp — tăng tốc thu hút ứng viên với thương hiệu công
-              ty nổi bật.
-            </motion.p>
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.6, delay: 0.15 }}
-              className="bg-background/60 mt-6 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs backdrop-blur"
-            >
-              <Zap className="h-3.5 w-3.5" />
-              <span>
-                Thanh toán Stripe • Không ràng buộc • Hỗ trợ xuất hoá đơn
-              </span>
-            </motion.div>
-          </div>
-
-          {/* Tabs */}
-          <div className="mt-10">
-            <Tabs
-              value={tab}
-              onValueChange={(v) => setTab(v as any)}
-              className="mx-auto w-full max-w-5xl"
-            >
-              <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="popular">Phổ biến</TabsTrigger>
-                <TabsTrigger value="all">Tất cả gói</TabsTrigger>
-              </TabsList>
-
-              <TabsContent
-                value="popular"
-                className="mt-6"
+          {/* Hero */}
+          <section className="relative z-10 mx-auto w-full max-w-7xl px-4 pb-8 pt-20 sm:px-6 lg:px-8">
+            <div className="mx-auto max-w-3xl text-center">
+              <motion.h1
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6 }}
+                className="bg-gradient-to-br from-amber-400 via-rose-400 to-violet-500 bg-clip-text text-4xl font-extrabold tracking-tight text-transparent sm:text-6xl"
               >
-                {loading ? (
-                  <PlansSkeleton count={3} />
-                ) : !plans || plans.length === 0 ? (
-                  <EmptyPlans />
-                ) : (
-                  <AnimatePresence mode="popLayout">
-                    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                      {plans.slice(0, 3).map((p, i) => (
-                        <PlanCard
-                          key={p.id}
-                          plan={p}
-                          idx={i}
-                          onBuy={onBuy}
-                        />
-                      ))}
-                    </div>
-                  </AnimatePresence>
-                )}
-              </TabsContent>
-
-              <TabsContent
-                value="all"
-                className="mt-6"
+                Bảng giá tuyển dụng ✨
+              </motion.h1>
+              <motion.p
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: 0.1 }}
+                className="text-muted-foreground mt-4 text-base sm:text-lg"
               >
-                {loading ? (
-                  <PlansSkeleton count={8} />
-                ) : !plans || plans.length === 0 ? (
-                  <EmptyPlans />
-                ) : (
-                  <AnimatePresence mode="popLayout">
-                    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                      {plans.map((p, i) => (
-                        <PlanCard
-                          key={p.id}
-                          plan={p}
-                          idx={i}
-                          onBuy={onBuy}
-                        />
-                      ))}
-                    </div>
-                  </AnimatePresence>
-                )}
-              </TabsContent>
-            </Tabs>
-          </div>
-
-          {/* Comparison matrix */}
-          {!loading && plans && plans.length > 0 && (
-            <FeatureMatrix plans={plans.slice(0, Math.min(plans.length, 4))} />
-          )}
-
-          {/* FAQ */}
-          <div className="mx-auto mt-16 max-w-3xl">
-            <Accordion
-              type="single"
-              collapsible
-            >
-              <AccordionItem value="faq1">
-                <AccordionTrigger>
-                  Thanh toán và xuất hoá đơn thế nào?
-                </AccordionTrigger>
-                <AccordionContent>
-                  Thanh toán qua Stripe. Sau khi hoàn tất, hệ thống sẽ tự động
-                  kích hoạt quyền theo gói và có thể cung cấp hoá đơn theo yêu
-                  cầu.
-                </AccordionContent>
-              </AccordionItem>
-              <AccordionItem value="faq2">
-                <AccordionTrigger>Hết lượt đăng thì sao?</AccordionTrigger>
-                <AccordionContent>
-                  Bạn có thể mua thêm gói hoặc gia hạn. Lượt đăng sẽ được cộng
-                  thêm theo gói.
-                </AccordionContent>
-              </AccordionItem>
-              <AccordionItem value="faq3">
-                <AccordionTrigger>
-                  Có thể nâng cấp gói giữa chừng không?
-                </AccordionTrigger>
-                <AccordionContent>
-                  Có. Chúng tôi hỗ trợ nâng cấp ngay lập tức và phần chênh lệch
-                  sẽ được tính linh hoạt theo thời gian còn lại.
-                </AccordionContent>
-              </AccordionItem>
-            </Accordion>
-          </div>
-        </section>
-
-        {/* Footer ribbon */}
-        <footer className="relative z-10 mx-auto w-full max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
-          <div className="bg-background/70 relative overflow-hidden rounded-2xl border p-6 shadow-xl">
-            <div className="absolute inset-0 -z-10 bg-[radial-gradient(1200px_400px_at_10%_-20%,rgba(244,114,182,0.2),transparent),radial-gradient(800px_320px_at_90%_-10%,rgba(59,130,246,0.18),transparent)]" />
-            <div className="flex flex-col items-center justify-between gap-6 sm:flex-row">
-              <div>
-                <p className="text-xl font-semibold">
-                  Sẵn sàng bùng nổ tuyển dụng?
-                </p>
-                <p className="text-muted-foreground">
-                  Hơn 10,000 ứng viên đang hoạt động mỗi tháng.
-                </p>
-              </div>
-              <Button
-                size="lg"
-                onClick={() => {
-                  if (!plans || plans.length === 0) {
-                    toast("Chưa có gói sẵn sàng");
-                    return;
-                  }
-                  onBuy(plans.find((p) => p.highlight) || plans[0]);
-                }}
+                Chọn gói phù hợp — tăng tốc thu hút ứng viên với thương hiệu
+                công ty nổi bật.
+              </motion.p>
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.6, delay: 0.15 }}
+                className="bg-background/60 mt-6 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs backdrop-blur"
               >
-                Dùng gói đề xuất <ArrowUpRight className="ml-2 h-4 w-4" />
-              </Button>
+                <Zap className="h-3.5 w-3.5" />
+                <span>
+                  Thanh toán Stripe • Không ràng buộc • Hỗ trợ xuất hoá đơn
+                </span>
+              </motion.div>
             </div>
-          </div>
-        </footer>
-      </div>
 
-      {/* Checkout dialog (client-only) */}
-      <Suspense
-        fallback={
-          <div className="fixed inset-0 z-[60] flex items-center justify-center text-sm text-slate-500">
-            Đang chuẩn bị cửa sổ thanh toán...
-          </div>
-        }
-      >
-        <CheckoutLauncher
-          open={checkoutOpen}
-          onOpenChange={setCheckoutOpen}
-          prefillPlanCode={prefillPlanCode}
+            {/* Tabs */}
+            <div className="mt-10">
+              <Tabs
+                value={tab}
+                onValueChange={(v) => setTab(v as any)}
+                className="mx-auto w-full max-w-5xl"
+              >
+                <TabsList className="grid w-full grid-cols-2">
+                  <TabsTrigger value="popular">Phổ biến</TabsTrigger>
+                  <TabsTrigger value="all">Tất cả gói</TabsTrigger>
+                </TabsList>
+
+                <TabsContent
+                  value="popular"
+                  className="mt-6"
+                >
+                  {loading ? (
+                    <PlansSkeleton count={3} />
+                  ) : !plans || plans.length === 0 ? (
+                    <EmptyPlans />
+                  ) : (
+                    <AnimatePresence mode="popLayout">
+                      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                        {plans.slice(0, 3).map((p, i) => (
+                          <PlanCard
+                            key={p.id}
+                            plan={p}
+                            idx={i}
+                            onBuy={onBuy}
+                          />
+                        ))}
+                      </div>
+                    </AnimatePresence>
+                  )}
+                </TabsContent>
+
+                <TabsContent
+                  value="all"
+                  className="mt-6"
+                >
+                  {loading ? (
+                    <PlansSkeleton count={8} />
+                  ) : !plans || plans.length === 0 ? (
+                    <EmptyPlans />
+                  ) : (
+                    <AnimatePresence mode="popLayout">
+                      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                        {plans.map((p, i) => (
+                          <PlanCard
+                            key={p.id}
+                            plan={p}
+                            idx={i}
+                            onBuy={onBuy}
+                          />
+                        ))}
+                      </div>
+                    </AnimatePresence>
+                  )}
+                </TabsContent>
+              </Tabs>
+            </div>
+
+            {/* Comparison matrix */}
+            {!loading && plans && plans.length > 0 && (
+              <FeatureMatrix
+                plans={plans.slice(0, Math.min(plans.length, 4))}
+              />
+            )}
+
+            {/* FAQ */}
+            <div className="mx-auto mt-16 max-w-3xl">
+              <Accordion
+                type="single"
+                collapsible
+              >
+                <AccordionItem value="faq1">
+                  <AccordionTrigger>
+                    Thanh toán và xuất hoá đơn thế nào?
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    Thanh toán qua Stripe. Sau khi hoàn tất, hệ thống sẽ tự động
+                    kích hoạt quyền theo gói và có thể cung cấp hoá đơn theo yêu
+                    cầu.
+                  </AccordionContent>
+                </AccordionItem>
+                <AccordionItem value="faq2">
+                  <AccordionTrigger>Hết lượt đăng thì sao?</AccordionTrigger>
+                  <AccordionContent>
+                    Bạn có thể mua thêm gói hoặc gia hạn. Lượt đăng sẽ được cộng
+                    thêm theo gói.
+                  </AccordionContent>
+                </AccordionItem>
+                <AccordionItem value="faq3">
+                  <AccordionTrigger>
+                    Có thể nâng cấp gói giữa chừng không?
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    Có. Chúng tôi hỗ trợ nâng cấp ngay lập tức và phần chênh
+                    lệch sẽ được tính linh hoạt theo thời gian còn lại.
+                  </AccordionContent>
+                </AccordionItem>
+              </Accordion>
+            </div>
+          </section>
+
+          {/* Footer ribbon */}
+          <footer className="relative z-10 mx-auto w-full max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
+            <div className="bg-background/70 relative overflow-hidden rounded-2xl border p-6 shadow-xl">
+              <div className="absolute inset-0 -z-10 bg-[radial-gradient(1200px_400px_at_10%_-20%,rgba(244,114,182,0.2),transparent),radial-gradient(800px_320px_at_90%_-10%,rgba(59,130,246,0.18),transparent)]" />
+              <div className="flex flex-col items-center justify-between gap-6 sm:flex-row">
+                <div>
+                  <p className="text-xl font-semibold">
+                    Sẵn sàng bùng nổ tuyển dụng?
+                  </p>
+                  <p className="text-muted-foreground">
+                    Hơn 10,000 ứng viên đang hoạt động mỗi tháng.
+                  </p>
+                </div>
+                <Button
+                  size="lg"
+                  onClick={() => {
+                    if (!plans || plans.length === 0) {
+                      toast("Chưa có gói sẵn sàng");
+                      return;
+                    }
+                    onBuy(plans.find((p) => p.highlight) || plans[0]);
+                  }}
+                >
+                  Dùng gói đề xuất <ArrowUpRight className="ml-2 h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          </footer>
+        </div>
+
+        {/* Checkout dialog (client-only) */}
+        <Suspense
+          fallback={
+            <div className="fixed inset-0 z-[60] flex items-center justify-center text-sm text-slate-500">
+              Đang chuẩn bị cửa sổ thanh toán...
+            </div>
+          }
+        >
+          <CheckoutLauncher
+            open={checkoutOpen}
+            onOpenChange={setCheckoutOpen}
+            prefillPlanCode={prefillPlanCode}
+          />
+        </Suspense>
+
+        <Toaster
+          richColors
+          position="top-right"
         />
-      </Suspense>
+      </TooltipProvider>
+      <FooterSearch />
+    </>
+  );
+}
 
-      <Toaster
-        richColors
-        position="top-right"
-      />
-    </TooltipProvider>
+export default function PricingPageClient() {
+  return (
+    <Suspense
+      fallback={
+        <div className="fixed inset-0 z-[60] flex items-center justify-center text-sm text-slate-500">
+          Đang tải kế hoạch...
+        </div>
+      }
+    >
+      <PricingPage />
+    </Suspense>
   );
 }

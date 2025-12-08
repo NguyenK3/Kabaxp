@@ -272,12 +272,14 @@ import { useState } from "react";
  */
 export function AboutCompany({
   about,
+  companyId,
   companyName, // optional: nếu caller truyền tên công ty (đề xuất từ CompanyId)
   reviewsData,
   leadershipTeam,
   partners,
 }: {
   about: CompanyAboutUI;
+  companyId: number;
   companyName?: string;
   reviewsData?: CompanyReviewsData;
   leadershipTeam?: TeamMemberUI[];
@@ -396,6 +398,7 @@ export function AboutCompany({
         />
 
         <CompanyReviewsSection
+          companyId={companyId}
           reviewsData={companyReviews}
           companyName={companyName}
         />

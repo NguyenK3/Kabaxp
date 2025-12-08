@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
 import AdminDashboardDefaultAi from "@/components/admins/home/company/AdminDashboardDefaultAi";
+import HeaderPageClient from "@/components/clients/home/template/HeaderPageClient";
+import FooterSearch from "@/components/shared/FooterSearch";
 
 const AdminDashBoardPage = async (props: any) => {
   const searchParams = (await props?.searchParams) as
@@ -20,10 +22,14 @@ const AdminDashBoardPage = async (props: any) => {
   }
 
   return (
-    <AdminDashboardDefaultAi
-      companyId={companyId}
-      companyName={companyName}
-    />
+    <>
+      <HeaderPageClient />
+      <AdminDashboardDefaultAi
+        companyId={companyId}
+        companyName={companyName}
+      />
+      <FooterSearch />
+    </>
   );
 };
 

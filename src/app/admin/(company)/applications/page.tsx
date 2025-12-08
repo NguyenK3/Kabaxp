@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import TopNav from "@/components/admins/home/company/TopNav";
 import * as React from "react";
 import { Suspense } from "react";
+import HeaderPageClient from "@/components/clients/home/template/HeaderPageClient";
+import FooterSearch from "@/components/shared/FooterSearch";
 
 const AdminApplicationPage = () => {
   return (
@@ -14,8 +16,10 @@ const AdminApplicationPage = () => {
           </div>
         }
       >
+        <HeaderPageClient />
         <TopNav />
         <ApplicationsAdmin />
+        <FooterSearch />
       </Suspense>
     </>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import type {
   CompanyBackend,
   CompanyUI,
@@ -232,9 +232,9 @@ function SearchBar(props: {
           </button>
           <button
             onClick={onReset}
-            className="h-10 rounded-full border border-gray-200 bg-white px-5 text-gray-700 hover:bg-gray-50"
+            className="h-10 w-fit rounded-full border border-gray-200 bg-white px-5 text-gray-700 hover:bg-gray-50"
           >
-            Xóa bộ lọc
+            Clear
           </button>
         </div>
       </div>
@@ -385,6 +385,11 @@ const CompaniesHomePage = () => {
   const [items, setItems] = useState<CompanyUI[]>([]);
   const [category, setCategory] = useState<string>("all");
 
+  // phân trang
+  const [page, setPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(20);
+  const [total, setTotal] = useState<number>(0);
+
   // search states
   const [q, setQ] = useState("");
   const [industry, setIndustry] = useState<string>("all");
@@ -397,14 +402,24 @@ const CompaniesHomePage = () => {
     "name:asc" | "name:desc" | "addedDate:desc" | "addedDate:asc"
   >("name:asc");
 
-  async function fetchCompanies(opts?: { showLoading?: boolean }) {
+  const totalPages = useMemo(
+    () => (pageSize ? Math.max(1, Math.ceil(total / pageSize)) : 1),
+    [total, pageSize]
+  );
+
+  async function fetchCompanies(opts?: {
+    page?: number;
+    showLoading?: boolean;
+  }) {
+    const targetPage = opts?.page ?? page;
+
     try {
       if (opts?.showLoading ?? true) setLoading(true);
       setError(null);
 
       const res = await api.listCompanies({
-        page: 1,
-        pageSize: 20,
+        page: targetPage,
+        pageSize,
         q: q || undefined,
         industry: industry === "all" ? undefined : industry,
         sizeMin,
@@ -417,6 +432,9 @@ const CompaniesHomePage = () => {
 
       const ui = (res.items as CompanyBackend[]).map(toUICompany);
       setItems(ui);
+      setPage(res.page);
+      setPageSize(res.pageSize);
+      setTotal(res.total);
     } catch (e: any) {
       setError(e?.message || "Không thể tải danh sách công ty");
     } finally {
@@ -426,7 +444,7 @@ const CompaniesHomePage = () => {
 
   // initial load
   useEffect(() => {
-    fetchCompanies();
+    fetchCompanies({ page: 1, showLoading: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -451,7 +469,11 @@ const CompaniesHomePage = () => {
   }, [items, category]);
 
   // handlers
-  const onSearch = () => fetchCompanies();
+  const onSearch = () => {
+    setPage(1);
+    fetchCompanies({ page: 1, showLoading: true });
+  };
+
   const onReset = () => {
     setQ("");
     setIndustry("all");
@@ -461,7 +483,19 @@ const CompaniesHomePage = () => {
     setFoundedTo(undefined);
     setIncludeDeleted(false);
     setSort("name:asc");
-    fetchCompanies({ showLoading: true });
+    setCategory("all");
+    setPage(1);
+    fetchCompanies({ page: 1, showLoading: true });
+  };
+
+  const handlePrevPage = () => {
+    if (page <= 1 || loading) return;
+    fetchCompanies({ page: page - 1, showLoading: true });
+  };
+
+  const handleNextPage = () => {
+    if (page >= totalPages || loading) return;
+    fetchCompanies({ page: page + 1, showLoading: true });
   };
 
   return (
@@ -538,14 +572,47 @@ const CompaniesHomePage = () => {
 
         {/* List công ty */}
         {!loading && !error && filtered.length > 0 && (
-          <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {filtered.map((c) => (
-              <CompanyCard
-                key={c.id}
-                c={c}
-              />
-            ))}
-          </div>
+          <>
+            <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {filtered.map((c) => (
+                <CompanyCard
+                  key={c.id}
+                  c={c}
+                />
+              ))}
+            </div>
+
+            {/* Pagination */}
+            <div className="mt-6 flex flex-col items-center justify-between gap-3 md:flex-row">
+              <div className="text-sm text-gray-600">
+                Trang {page}/{totalPages} • Tổng {total} company
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={handlePrevPage}
+                  disabled={page <= 1 || loading}
+                  className={`h-9 rounded-full px-4 text-sm ${
+                    page <= 1 || loading
+                      ? "cursor-not-allowed bg-gray-100 text-gray-400"
+                      : "bg-white text-gray-700 ring-1 ring-gray-200 hover:bg-gray-50"
+                  }`}
+                >
+                  ← Trước
+                </button>
+                <button
+                  onClick={handleNextPage}
+                  disabled={page >= totalPages || loading}
+                  className={`h-9 rounded-full px-4 text-sm ${
+                    page >= totalPages || loading
+                      ? "cursor-not-allowed bg-gray-100 text-gray-400"
+                      : "bg-white text-gray-700 ring-1 ring-gray-200 hover:bg-gray-50"
+                  }`}
+                >
+                  Sau →
+                </button>
+              </div>
+            </div>
+          </>
         )}
       </div>
     </>

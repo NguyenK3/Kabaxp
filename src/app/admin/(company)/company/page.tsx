@@ -67,6 +67,8 @@ import {
 import { api } from "@/components/admins/company/api";
 import { isEmployeeWithToken } from "@/components/admins/jobs/jobsApi";
 import TopNav from "@/components/admins/home/company/TopNav";
+import HeaderPageClient from "@/components/clients/home/template/HeaderPageClient";
+import FooterSearch from "@/components/shared/FooterSearch";
 
 // ===== Types (tối giản theo service) =====
 type UserLite = { id: number; displayName?: string | null };
@@ -998,6 +1000,8 @@ function CompanyDetailDialog({
                               rating: e.currentTarget.valueAsNumber,
                             })
                           }
+                          disabled
+                          readOnly
                           className="w-20"
                         />
                       </td>
@@ -1027,6 +1031,8 @@ function CompanyDetailDialog({
                                 title: e.currentTarget.value,
                               })
                             }
+                            disabled
+                            readOnly
                             placeholder="Tiêu đề"
                           />
                           <Textarea
@@ -1036,6 +1042,8 @@ function CompanyDetailDialog({
                                 content: e.currentTarget.value,
                               })
                             }
+                            disabled
+                            readOnly
                             rows={3}
                           />
                         </div>
@@ -1506,6 +1514,7 @@ export default function AdminCompaniesPage() {
 
   return (
     <>
+      <HeaderPageClient />
       <TopNav />
       <div className="relative isolate min-h-[100svh] overflow-hidden">
         <Aurora />
@@ -1848,6 +1857,7 @@ export default function AdminCompaniesPage() {
           }}
         />
       </div>
+      <FooterSearch />
     </>
   );
 }

@@ -2,6 +2,8 @@ import SubscriptionDashboardPage from "@/components/admins/subscriptions/Subscri
 import { redirect } from "next/navigation";
 import TopNav from "@/components/admins/home/company/TopNav";
 import * as React from "react";
+import HeaderPageClient from "@/components/clients/home/template/HeaderPageClient";
+import FooterSearch from "@/components/shared/FooterSearch";
 
 const SubscriptionsAdminPage = async (props: any) => {
   const searchParams = (await props?.searchParams) as
@@ -17,8 +19,10 @@ const SubscriptionsAdminPage = async (props: any) => {
   }
   return (
     <>
+      <HeaderPageClient />
       <TopNav />
       <SubscriptionDashboardPage />
+      <FooterSearch />
     </>
   );
 };

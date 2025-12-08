@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import axios from "axios";
 import { useRouter, useSearchParams } from "next/navigation";
+import { toast } from "sonner";
 
 import InsightsColumn from "@/components/clients/home/template/InsightsColumn";
 import {
@@ -39,7 +40,7 @@ import {
 } from "@/components/clients/search/Helpers";
 import JobCard from "@/components/clients/search/JobCard";
 import FilterPanel from "@/components/clients/search/FilterPanel";
-import { categories, expOptions } from "@/components/clients/search/mockData";
+import { expOptions } from "@/components/clients/search/mockData";
 import qs from "qs";
 
 // ===== Types khớp với backend /jobs =====
@@ -84,6 +85,11 @@ type PanelPayload = {
   salary: { min: string; max: string };
   work: Record<"remote" | "hybrid" | "on_site", boolean>;
   benefits: Set<string>;
+};
+
+type CategoryOption = {
+  value: string;
+  label: string;
 };
 
 // ===== Helpers map API → UI =====
@@ -163,7 +169,7 @@ function mapApiToUi(item: JobPostApi): UiJob {
     : Array.isArray((item.company as any)?.location)
       ? ((item.company as any).location as string[]).filter(Boolean)
       : [];
-  const locLabel = locs.length ? locs[0] : "—"; // hoặc locs.join(" • ")
+  const locLabel = locs.length ? locs[0] : "—";
   return {
     id: item.jobDescription?.job?.id as number,
     title: j?.nameJob ?? "—",
@@ -226,22 +232,11 @@ export function JobSearchPage() {
   const [error, setError] = React.useState<string | null>(null);
   const [hasSearched, setHasSearched] = React.useState(false);
 
-  const categoriesWithAll = React.useMemo(
-    () =>
-      categories.some((c) => c.value === "all")
-        ? categories
-        : [{ label: "Tất cả", value: "all" }, ...categories],
-    []
-  );
-  const expOptionsWithAll = React.useMemo(
-    () =>
-      expOptions.some((e) => e.value === "all")
-        ? expOptions
-        : [{ label: "Tất cả", value: "all" }, ...expOptions],
-    []
-  );
+  // ====== industries lấy từ backend ======
+  const [industryOptions, setIndustryOptions] = React.useState<
+    CategoryOption[]
+  >([]);
 
-  // ====== HTTP client ======
   const apiBase = process.env.NEXT_PUBLIC_API_BASE ?? "";
   const http = React.useMemo(
     () =>
@@ -252,13 +247,56 @@ export function JobSearchPage() {
         paramsSerializer: {
           serialize: (params) =>
             qs.stringify(params, {
-              arrayFormat: "repeat", // => benefits=a&benefits=b
+              arrayFormat: "repeat",
               skipNulls: true,
               encode: true,
             }),
         },
       }),
     [apiBase]
+  );
+
+  // gọi backend /jobs/industries
+  React.useEffect(() => {
+    const fetchIndustries = async () => {
+      try {
+        const res = await http.get<{ industries: string[] }>(
+          "/jobs/industries"
+        );
+        const list = (res.data?.industries ?? []).filter(
+          (x): x is string => typeof x === "string" && x.trim() !== ""
+        );
+        setIndustryOptions(
+          list.map((name) => ({
+            value: name,
+            label: name,
+          }))
+        );
+      } catch (e) {
+        console.error(e);
+        toast.error(
+          "Không thể tải danh mục ngành từ server. Bộ lọc ngành có thể không đầy đủ."
+        );
+      }
+    };
+
+    fetchIndustries();
+  }, [http]);
+
+  const categoriesWithAll = React.useMemo(
+    () =>
+      industryOptions.some((c) => c.value === "all")
+        ? industryOptions
+        : [{ label: "Tất cả", value: "all" }, ...industryOptions],
+    [industryOptions]
+  );
+
+  const expOptionsWithAll = React.useMemo(
+    () =>
+      expOptions.some((e) => e.value === "all")
+        ? expOptions
+        : [{ label: "Tất cả", value: "all" }, ...expOptions],
+    []
   );
 
   // ====== read URL (q, loc, companyId) ======
@@ -291,9 +329,11 @@ export function JobSearchPage() {
         pf.categories.forEach(
           (v) => v !== "all" && selectedCategoryValues.add(v)
         );
-      const industries = Array.from(selectedCategoryValues)
-        .map((v) => categories.find((c) => c.value === v)?.label)
-        .filter(Boolean) as string[];
+
+      // giá trị category chính là tên industry backend
+      const industries = Array.from(selectedCategoryValues).filter(
+        (v) => v !== "all"
+      );
 
       // 2) workTypes
       const workTypes = pf
@@ -329,7 +369,7 @@ export function JobSearchPage() {
       };
       const expRange = pf ? expToRange(pf.exp) : expToRange(exp);
 
-      // 4) salary
+      // 4) salary: nhập triệu => backend nhận VND
       const tri = (s?: string) =>
         s && s.trim() !== ""
           ? Math.max(0, parseInt(s, 10)) * 1_000_000
@@ -388,7 +428,6 @@ export function JobSearchPage() {
           total: number;
           items: JobPostApi[];
         }>("/jobs/search", { params });
-        console.log("params", data);
 
         setTotal(data.total);
         setVisibleJobs(data.items.map(mapApiToUi));
@@ -420,79 +459,101 @@ export function JobSearchPage() {
     else fetchData(1);
   };
 
-  // helper: map token exp -> range {min?, max?}
   const mapExpToYears = (
     exp?: string | null
   ): { min?: number; max?: number } | null => {
     if (!exp || exp === "all") return null;
-
-    if (exp === "lt1") return { max: 0 }; // < 1 năm
-    if (exp === "gt5") return { min: 6 }; // > 5 năm
-
-    // dạng "1y", "2y", ...
+    if (exp === "lt1") return { max: 0 };
+    if (exp === "gt5") return { min: 6 };
     const m = /^(\d+)y$/.exec(exp);
     if (m) {
       const y = parseInt(m[1], 10);
-      return { min: y, max: y }; // đúng N năm
+      return { min: y, max: y };
     }
-
-    // không khớp mẫu nào => bỏ qua
     return null;
   };
 
-  const onApplyPanel = (payload: PanelPayload) => {
-    // 1) Lưu state filter để fetch API như cũ
-    setPanelFilters(payload);
-    setHasSearched(true);
+  // const onApplyPanel = (payload: PanelPayload) => {
+  //   setPanelFilters(payload);
+  //   setHasSearched(true);
+  //
+  //   const sp = new URLSearchParams();
+  //   if (keyword.trim()) sp.set("q", keyword.trim());
+  //   if (location.trim()) sp.set("loc", location.trim());
+  //
+  //   Array.from(payload.categories || [])
+  //     .filter((v) => v !== "all")
+  //     .forEach((v) => sp.append("categories", v));
+  //
+  //   (
+  //     Object.entries(payload.work || {}) as Array<
+  //       ["remote" | "hybrid" | "on_site", boolean]
+  //     >
+  //   )
+  //     .filter(([, on]) => on)
+  //     .forEach(([k]) => sp.append("workTypes", k));
+  //
+  //   Array.from(payload.benefits || []).forEach((b) => sp.append("benefits", b));
+  //
+  //   const expRange = mapExpToYears(payload.exp);
+  //   if (expRange?.min !== undefined) {
+  //     sp.set("experienceMinYears", String(expRange.min));
+  //   }
+  //   if (expRange?.max !== undefined) {
+  //     sp.set("experienceMaxYears", String(expRange.max));
+  //   }
+  //
+  //   if (payload.salary?.min) sp.set("smin", payload.salary.min);
+  //   if (payload.salary?.max) sp.set("smax", payload.salary.max);
+  //
+  //   router.push(sp.toString() ? `/search?${sp.toString()}` : "/search");
+  //
+  //   if (page !== 1) setPage(1);
+  //   setExpandedFilters(false);
+  // };
+  const onApplyPanel = React.useCallback(
+    (payload: PanelPayload) => {
+      setPanelFilters(payload);
+      setHasSearched(true);
 
-    // 2) Đẩy filter ra URL (dạng nhiều tham số): ?q=&loc=&categories=&workTypes=&benefits=&exp=&smin=&smax=
-    const sp = new URLSearchParams();
-    // giữ nguyên keyword/location hiện có (nếu bạn dùng 2 ô ở hero)
-    if (keyword.trim()) sp.set("q", keyword.trim());
-    if (location.trim()) sp.set("loc", location.trim());
+      const sp = new URLSearchParams();
+      if (keyword.trim()) sp.set("q", keyword.trim());
+      if (location.trim()) sp.set("loc", location.trim());
 
-    // categories (bỏ "all")
-    Array.from(payload.categories || [])
-      .filter((v) => v !== "all")
-      .forEach((v) => sp.append("categories", v));
+      Array.from(payload.categories || [])
+        .filter((v) => v !== "all")
+        .forEach((v) => sp.append("categories", v));
 
-    // workTypes từ object boolean
-    (
-      Object.entries(payload.work || {}) as Array<
-        ["remote" | "hybrid" | "on_site", boolean]
-      >
-    )
-      .filter(([, on]) => on)
-      .forEach(([k]) => sp.append("workTypes", k));
+      (
+        Object.entries(payload.work || {}) as Array<
+          ["remote" | "hybrid" | "on_site", boolean]
+        >
+      )
+        .filter(([, on]) => on)
+        .forEach(([k]) => sp.append("workTypes", k));
 
-    // benefits (code)
-    Array.from(payload.benefits || []).forEach((b) => sp.append("benefits", b));
+      Array.from(payload.benefits || []).forEach((b) =>
+        sp.append("benefits", b)
+      );
 
-    // exp (giữ nguyên value để đọc lại sau; ví dụ: lt1, 1y, 2y, gt5, ...)
-    // if (payload.exp && payload.exp !== "all")
-    //   sp.set("experienceMaxYears", payload.exp);
-    // 🔹 exp: map token -> experienceMinYears / experienceMaxYears (backend)
-    const expRange = mapExpToYears(payload.exp);
-    if (expRange?.min !== undefined) {
-      sp.set("experienceMinYears", String(expRange.min));
-    }
-    if (expRange?.max !== undefined) {
-      sp.set("experienceMaxYears", String(expRange.max));
-    }
+      const expRange = mapExpToYears(payload.exp);
+      if (expRange?.min !== undefined) {
+        sp.set("experienceMinYears", String(expRange.min));
+      }
+      if (expRange?.max !== undefined) {
+        sp.set("experienceMaxYears", String(expRange.max));
+      }
 
-    // salary ở UI là "triệu" -> để URL cũng là triệu cho dễ nhìn,
-    // backend sẽ nhận đơn vị VND khi buildParams() gọi API.
-    if (payload.salary?.min) sp.set("smin", payload.salary.min);
-    if (payload.salary?.max) sp.set("smax", payload.salary.max);
+      if (payload.salary?.min) sp.set("smin", payload.salary.min);
+      if (payload.salary?.max) sp.set("smax", payload.salary.max);
 
-    // push URL (Next.js App Router)
-    router.push(sp.toString() ? `/search?${sp.toString()}` : "/search");
+      router.push(sp.toString() ? `/search?${sp.toString()}` : "/search");
 
-    // 3) gọi fetch
-    if (page !== 1) setPage(1);
-    // else fetchData(1);
-    setExpandedFilters(false);
-  };
+      if (page !== 1) setPage(1);
+      setExpandedFilters(false);
+    },
+    [router, keyword, location, page]
+  );
 
   const onResetAll = () => {
     setKeyword("");
@@ -526,38 +587,6 @@ export function JobSearchPage() {
               <div className="flex items-center gap-2 rounded-2xl bg-gradient-to-r from-sky-50 to-cyan-50 px-3 py-1.5">
                 <Sparkles className="h-4 w-4 text-sky-600" />
                 <span className="text-sm font-medium">Tìm kiếm thông minh</span>
-              </div>
-              <div className="ml-auto flex items-center gap-2">
-                <Tooltip content="Thêm bộ lọc">
-                  <Button
-                    isIconOnly
-                    variant="flat"
-                    aria-label="More filters"
-                    onPress={() => setExpandedFilters((v) => !v)}
-                  >
-                    <Filter className="h-4 w-4" />
-                  </Button>
-                </Tooltip>
-
-                <Tooltip content="Nhập bằng giọng nói">
-                  <Button
-                    isIconOnly
-                    variant="flat"
-                    aria-label="Voice"
-                  >
-                    <Mic className="h-4 w-4" />
-                  </Button>
-                </Tooltip>
-                <Tooltip content="Xoá tất cả">
-                  <Button
-                    isIconOnly
-                    variant="flat"
-                    aria-label="Clear"
-                    onPress={onResetAll}
-                  >
-                    <Eraser className="h-4 w-4" />
-                  </Button>
-                </Tooltip>
               </div>
             </div>
 
@@ -606,51 +635,6 @@ export function JobSearchPage() {
                   {loading ? "Đang tìm..." : "Tìm kiếm"}
                 </Button>
               </div>
-
-              <div className="md:col-span-3">
-                <LabeledIconSelect
-                  icon={GraduationCap}
-                  label="Kinh nghiệm"
-                  selectedKey={exp}
-                  onChange={(v) => setExp(v ?? "all")}
-                  items={expOptionsWithAll}
-                />
-              </div>
-              <div className="md:col-span-3">
-                <div className="flex items-center gap-2 rounded-2xl border border-sky-100 bg-white/70 p-2">
-                  <DollarSign className="h-4 w-4 text-sky-600" />
-                  <Input
-                    aria-label="Lương tối thiểu (triệu)"
-                    className="flex-1"
-                    type="number"
-                    value={salaryMin}
-                    onValueChange={setSalaryMin}
-                    placeholder="Tối thiểu"
-                  />
-                </div>
-              </div>
-              <div className="md:col-span-3">
-                <div className="flex items-center gap-2 rounded-2xl border border-sky-100 bg-white/70 p-2">
-                  <DollarSign className="h-4 w-4 text-sky-600" />
-                  <Input
-                    aria-label="Lương tối đa (triệu)"
-                    className="flex-1"
-                    type="number"
-                    value={salaryMax}
-                    onValueChange={setSalaryMax}
-                    placeholder="Tối đa"
-                  />
-                </div>
-              </div>
-              <div className="md:col-span-3">
-                <Button
-                  variant="flat"
-                  className="h-12 w-full"
-                  startContent={<Sparkles className="h-4 w-4" />}
-                >
-                  Tối ưu bằng AI
-                </Button>
-              </div>
             </div>
           </motion.div>
         </div>
@@ -688,14 +672,6 @@ export function JobSearchPage() {
             <Tab
               key="post_asc"
               title="Ngày đăng ↑"
-            />
-            <Tab
-              key="valid_desc"
-              title="Hạn nộp ↓"
-            />
-            <Tab
-              key="valid_asc"
-              title="Hạn nộp ↑"
             />
           </Tabs>
           <Select
@@ -748,7 +724,10 @@ export function JobSearchPage() {
               transition={{ duration: 0.3 }}
               className="sticky top-20 rounded-2xl border border-sky-100 bg-gradient-to-b from-white/90 to-sky-50/60 p-4 shadow-md backdrop-blur"
             >
-              <FilterPanel onApply={onApplyPanel} />
+              <FilterPanel
+                onApply={onApplyPanel}
+                categories={industryOptions}
+              />
             </motion.div>
           </aside>
 
@@ -796,17 +775,46 @@ export function JobSearchPage() {
                 />
               ))
             )}
-            <div className="mt-6 flex items-center justify-between rounded-2xl border border-sky-100 bg-white/70 p-4">
+            <div className="mt-8 flex flex-col items-center justify-between gap-3 rounded-2xl border border-sky-100 bg-white/80 px-4 py-3 shadow-sm md:flex-row">
+              {/* Thông tin tổng quan */}
+              <div className="text-xs text-slate-600 md:text-sm">
+                {total > 0 ? (
+                  <>
+                    Đang hiển thị{" "}
+                    <span className="font-semibold">
+                      {(page - 1) * pageSize + 1}-
+                      {Math.min(page * pageSize, total)}
+                    </span>{" "}
+                    trong tổng số <span className="font-semibold">{total}</span>{" "}
+                    việc làm • Trang{" "}
+                    <span className="font-semibold">
+                      {page}/{totalPages}
+                    </span>
+                  </>
+                ) : (
+                  <>Không có dữ liệu để phân trang</>
+                )}
+              </div>
+
+              {/* Điều khiển phân trang */}
               <Pagination
                 total={totalPages}
                 page={page}
                 onChange={(p) => setPage(p)}
-                size="sm"
+                size="md"
+                radius="full"
+                showControls
+                isCompact
+                color="primary"
+                variant="bordered"
+                classNames={{
+                  cursor:
+                    "bg-gradient-to-r from-sky-500 to-indigo-500 text-white shadow-sm",
+                }}
+                isDisabled={totalPages <= 1}
               />
             </div>
           </section>
-
-          <InsightsColumn />
         </div>
       </div>
     </div>

@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { fetchJSON } from "@/components/clients/auth/lib/api";
+import { toast } from "sonner";
 
 type Errors = Partial<{
   firstName: string;
@@ -40,10 +41,18 @@ function validate(values: {
   terms: boolean;
 }): Errors {
   const e: Errors = {};
+
   if (!values.firstName.trim()) e.firstName = "Vui lòng nhập Tên.";
   if (!values.lastName.trim()) e.lastName = "Vui lòng nhập Họ & tên đệm.";
   if (!values.displayName.trim()) e.displayName = "Vui lòng nhập Tên hiển thị.";
-  if (!values.email.trim()) e.email = "Vui lòng nhập Email.";
+
+  const emailTrim = values.email.trim();
+  if (!emailTrim) {
+    e.email = "Vui lòng nhập Email.";
+  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTrim)) {
+    e.email = "Email không hợp lệ.";
+  }
+
   if (values.password.length < 6) e.password = "Mật khẩu tối thiểu 6 ký tự.";
   if (values.confirm !== values.password)
     e.confirm = "Xác nhận mật khẩu không khớp.";
@@ -124,10 +133,12 @@ export default function RegisterUIClient() {
         confirm,
         terms,
       });
+
       if (Object.keys(e).length) {
-        throw new Error(
-          Object.values(e)[0] || "Vui lòng kiểm tra lại thông tin."
-        );
+        const firstError =
+          Object.values(e)[0] || "Vui lòng kiểm tra lại thông tin.";
+        toast.error(firstError);
+        throw new Error(firstError);
       }
 
       const payload = {
@@ -146,13 +157,21 @@ export default function RegisterUIClient() {
         credentials: "include",
       });
 
+      toast.success(
+        "Tạo tài khoản thành công. Vui lòng kiểm tra email để xác minh tài khoản."
+      );
       setDone(true);
     } catch (err: unknown) {
       const message =
         err && typeof err === "object" && "message" in err
           ? (err as any).message
           : "Đăng ký thất bại.";
-      setError(typeof message === "string" ? message : "Đăng ký thất bại.");
+
+      const finalMessage =
+        typeof message === "string" ? message : "Đăng ký thất bại.";
+
+      setError(finalMessage);
+      toast.error(finalMessage);
     } finally {
       setSubmitting(false);
     }
@@ -241,7 +260,9 @@ export default function RegisterUIClient() {
                 <button
                   key={src}
                   onClick={() => setIdx(i)}
-                  className={`h-10 w-16 overflow-hidden rounded-md ring-1 ring-white/20 ${i === idx ? "ring-2 ring-white" : ""}`}
+                  className={`h-10 w-16 overflow-hidden rounded-md ring-1 ring-white/20 ${
+                    i === idx ? "ring-2 ring-white" : ""
+                  }`}
                   aria-label={`Image ${i + 1}`}
                 >
                   <img
@@ -541,7 +562,9 @@ export default function RegisterUIClient() {
                     {Array.from({ length: 5 }).map((_, i) => (
                       <span
                         key={i}
-                        className={`inline-block h-1.5 w-6 rounded ${i < strength ? "bg-foreground" : "bg-muted"}`}
+                        className={`inline-block h-1.5 w-6 rounded ${
+                          i < strength ? "bg-foreground" : "bg-muted"
+                        }`}
                       />
                     ))}
                   </div>

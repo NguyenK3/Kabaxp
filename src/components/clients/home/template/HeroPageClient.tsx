@@ -564,15 +564,6 @@ export default function HeroPageClient() {
                 <div className="mx-3 h-px bg-slate-200" />
               </div>
             ))}
-            <div className="mt-2 flex items-center justify-between">
-              <button className="rounded-xl bg-slate-100 px-3 py-2 text-slate-700">
-                ◀️
-              </button>
-              <span className="text-xs text-slate-600">1/5</span>
-              <button className="rounded-xl bg-slate-100 px-3 py-2 text-slate-700">
-                ▶️
-              </button>
-            </div>
           </div>
         </div>
 
@@ -588,14 +579,14 @@ export default function HeroPageClient() {
                 Kabaxp – Hệ sinh thái nhân sự tiên phong ứng dụng công nghệ tại
                 Việt Nam.
               </p>
-              <div className="mt-5 flex items-center gap-3">
-                <button className="rounded-xl bg-emerald-600 px-4 py-2 text-white hover:bg-emerald-700">
-                  <Link href={"/auth/login"}>Bắt đầu ngay</Link>
-                </button>
-                <button className="rounded-xl bg-emerald-50 px-4 py-2 text-emerald-700 hover:bg-emerald-100">
-                  <Link href={"/auth/login"}>Tìm hiểu thêm</Link>
-                </button>
-              </div>
+              {/*<div className="mt-5 flex items-center gap-3">*/}
+              {/*  <button className="rounded-xl bg-emerald-600 px-4 py-2 text-white hover:bg-emerald-700">*/}
+              {/*    <Link href={"/auth/login"}>Bắt đầu ngay</Link>*/}
+              {/*  </button>*/}
+              {/*  <button className="rounded-xl bg-emerald-50 px-4 py-2 text-emerald-700 hover:bg-emerald-100">*/}
+              {/*    <Link href={"/auth/login"}>Tìm hiểu thêm</Link>*/}
+              {/*  </button>*/}
+              {/*</div>*/}
 
               {/*<div className="mt-6 flex items-center gap-3">*/}
               {/*  <div className="h-10 w-10 rounded-full border-2 border-slate-200 bg-gradient-to-br from-slate-100 to-white" />*/}
