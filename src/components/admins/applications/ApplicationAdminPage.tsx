@@ -562,31 +562,48 @@ function ApplicationsAdminInner() {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
 
-      // 1) Ưu tiên redirect
-      const loc = res.headers.get("Location");
+      // 1) Redirect: mở Location (nếu đọc được)
       if (res.status >= 300 && res.status < 400) {
+        const loc = res.headers.get("Location");
         if (loc && /^https?:\/\//i.test(loc)) {
           window.open(loc, "_blank", "noopener,noreferrer");
           return;
         }
         throw new Error(
-          "Server trả redirect nhưng không đọc được Location. Cần expose header Location ở backend."
+          "Server trả redirect nhưng frontend không đọc được header Location. Cần expose Location ở backend (CORS)."
         );
       }
 
-      // 2) Nếu backend trả JSON { url }
+      // 2) Nếu 401/403/404 thì báo rõ, đừng parse JSON bừa
+      if (!res.ok) {
+        const text = await res.text().catch(() => "");
+        throw new Error(`HTTP ${res.status}. ${text?.slice(0, 200) || ""}`);
+      }
+
+      // 3) Nếu backend trả thẳng file (200 application/pdf) thì mở bằng download URL tạm thời
       const ct = res.headers.get("content-type") || "";
+      if (ct.includes("application/pdf")) {
+        const blob = await res.blob();
+        const objectUrl = URL.createObjectURL(blob);
+        window.open(objectUrl, "_blank", "noopener,noreferrer");
+        // Optionally revoke later:
+        // setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+        return;
+      }
+
+      // 4) Nếu backend thực sự trả JSON thì parse, nhưng chỉ khi content-type là json
       if (ct.includes("application/json")) {
         const data = (await res.json()) as { url?: string };
         if (data.url && /^https?:\/\//i.test(data.url)) {
           window.open(data.url, "_blank", "noopener,noreferrer");
           return;
         }
-        throw new Error("Response JSON không có url hợp lệ");
+        throw new Error("JSON không có field url hợp lệ");
       }
 
-      // 3) Không tạo blob: URL vì nó chỉ là local object URL
-      throw new Error(`Không thể lấy URL CV. HTTP ${res.status}`);
+      // 5) Fallback: không biết format
+      const text = await res.text().catch(() => "");
+      throw new Error(`Unexpected response: ${ct}. ${text.slice(0, 200)}`);
     } catch (e) {
       toast.error("Không thể mở CV", { description: String(e) });
     }
