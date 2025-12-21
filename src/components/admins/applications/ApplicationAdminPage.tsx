@@ -529,8 +529,31 @@ function ApplicationsAdminInner() {
   }
 
   // Mở CV với Authorization header (window.open không set header được)
+  // async function openCv(jobPostId: number) {
+  //   const token = getAccessToken?.() ?? "";
+  //   try {
+  //     const res = await fetch(`${API_BASE}/applications/${jobPostId}/cv`, {
+  //       method: "GET",
+  //       credentials: "include",
+  //       redirect: "manual",
+  //       headers: token ? { Authorization: `Bearer ${token}` } : {},
+  //     });
+  //     const loc = res.headers.get("Location");
+  //     if (res.status >= 300 && res.status < 400 && loc) {
+  //       window.open(loc, "_blank");
+  //       return;
+  //     }
+  //     const blob = await res.blob();
+  //     const objectUrl = URL.createObjectURL(blob);
+  //     window.open(objectUrl, "_blank");
+  //   } catch (e) {
+  //     toast.error("Không thể mở CV", { description: String(e) });
+  //   }
+  // }
+
   async function openCv(jobPostId: number) {
     const token = getAccessToken?.() ?? "";
+
     try {
       const res = await fetch(`${API_BASE}/applications/${jobPostId}/cv`, {
         method: "GET",
@@ -538,14 +561,32 @@ function ApplicationsAdminInner() {
         redirect: "manual",
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
+
+      // 1) Ưu tiên redirect
       const loc = res.headers.get("Location");
-      if (res.status >= 300 && res.status < 400 && loc) {
-        window.open(loc, "_blank");
-        return;
+      if (res.status >= 300 && res.status < 400) {
+        if (loc && /^https?:\/\//i.test(loc)) {
+          window.open(loc, "_blank", "noopener,noreferrer");
+          return;
+        }
+        throw new Error(
+          "Server trả redirect nhưng không đọc được Location. Cần expose header Location ở backend."
+        );
       }
-      const blob = await res.blob();
-      const objectUrl = URL.createObjectURL(blob);
-      window.open(objectUrl, "_blank");
+
+      // 2) Nếu backend trả JSON { url }
+      const ct = res.headers.get("content-type") || "";
+      if (ct.includes("application/json")) {
+        const data = (await res.json()) as { url?: string };
+        if (data.url && /^https?:\/\//i.test(data.url)) {
+          window.open(data.url, "_blank", "noopener,noreferrer");
+          return;
+        }
+        throw new Error("Response JSON không có url hợp lệ");
+      }
+
+      // 3) Không tạo blob: URL vì nó chỉ là local object URL
+      throw new Error(`Không thể lấy URL CV. HTTP ${res.status}`);
     } catch (e) {
       toast.error("Không thể mở CV", { description: String(e) });
     }
