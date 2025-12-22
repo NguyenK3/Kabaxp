@@ -208,7 +208,6 @@ function CompanyCard({
         {/* ===== Banner ===== */}
         <div className="relative h-36 w-full">
           {bannerUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
             <img
               src={bannerUrl}
               alt={`${c.name} banner`}
@@ -324,7 +323,7 @@ function CompanyCard({
                 }
               >
                 <Briefcase className="mr-1 h-4 w-4" />
-                Xem việc làm
+                <Link href={`/company/${c.id}`}>Xem việc làm</Link>
               </Button>
 
               {c.link && (
