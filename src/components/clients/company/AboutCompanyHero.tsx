@@ -173,14 +173,14 @@ export const AboutCompanyHero = ({
           </div>
 
           {/* CTA */}
-          <div className="mt-8 flex justify-center">
-            <Button
-              className="h-11 rounded-full bg-gradient-to-r from-pink-600 to-fuchsia-600 px-8 text-white shadow-lg transition hover:from-pink-700 hover:to-fuchsia-700"
-              asChild
-            >
-              <Link href="/jobs">Xem việc làm</Link>
-            </Button>
-          </div>
+          {/*<div className="mt-8 flex justify-center">*/}
+          {/*  <Button*/}
+          {/*    className="h-11 rounded-full bg-gradient-to-r from-pink-600 to-fuchsia-600 px-8 text-white shadow-lg transition hover:from-pink-700 hover:to-fuchsia-700"*/}
+          {/*    asChild*/}
+          {/*  >*/}
+          {/*    <Link href="/jobs">Xem việc làm</Link>*/}
+          {/*  </Button>*/}
+          {/*</div>*/}
         </div>
       </div>
     </div>
