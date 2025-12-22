@@ -42,6 +42,8 @@ import {
 import CheckoutLauncher from "@/components/clients/checkout/CheckoutLauncher";
 import HeaderPageClient from "@/components/clients/home/template/HeaderPageClient";
 import FooterSearch from "@/components/shared/FooterSearch";
+import { useRouter } from "next/navigation";
+import { isAuthenticated } from "@/api/token";
 
 // ============================
 // Types & helpers
@@ -372,6 +374,7 @@ function PricingPage() {
   const [prefillPlanCode, setPrefillPlanCode] = useState<string | undefined>(
     undefined
   );
+  const router = useRouter();
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -405,6 +408,17 @@ function PricingPage() {
     toast("Đang mở thanh toán…", {
       description: `${plan.name || plan.title || "Gói"} | ${formatCurrency(plan.price as any, plan.currency as any)} / ${humanizeDuration(plan.durationDays)}`,
     });
+
+    if (!isAuthenticated()) {
+      toast.info("Vui lòng đăng nhập để đăng ký gói.");
+      const returnUrl = encodeURIComponent(
+        typeof window !== "undefined"
+          ? window.location.pathname + window.location.search
+          : "/"
+      );
+      router.push(`/login?returnUrl=${returnUrl}`);
+      return;
+    }
 
     // Lưu lựa chọn để CheckoutLauncher map id → code
     try {

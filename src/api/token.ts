@@ -239,3 +239,8 @@ export async function apiFetch(
 
   return res;
 }
+
+export function isAuthenticated(): boolean {
+  const t = getAccessToken();
+  return !!t && !isAccessTokenExpired(t);
+}
