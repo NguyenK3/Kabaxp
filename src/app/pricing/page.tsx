@@ -416,7 +416,7 @@ function PricingPage() {
           ? window.location.pathname + window.location.search
           : "/"
       );
-      router.push(`/login?returnUrl=${returnUrl}`);
+      router.push(`/auth/login`);
       return;
     }
 
