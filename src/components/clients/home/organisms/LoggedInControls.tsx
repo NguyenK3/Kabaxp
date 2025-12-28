@@ -21,7 +21,13 @@ import {
 import { brand } from "@/components/clients/home/tokens/brand";
 import Link from "next/link";
 import { toast } from "sonner";
-import { clearAccessToken, getAccessToken } from "@/api/token";
+import {
+  clearAccessToken,
+  getAccessToken,
+  isAccessTokenExpired,
+} from "@/api/token";
+import { JobAlertsToggle } from "@/components/clients/home/organisms/JobAlertsToggle";
+import { useAuth } from "@/components/clients/home/lib/auth-store";
 
 type Role = "user" | "company" | "admin";
 
@@ -65,20 +71,15 @@ function getDisplayName(me: Me | null): string {
 /** ==========================
  * LoggedInControls (REAL DATA)
  * ========================== */
-function LoggedInControls({
-  notifications = 0,
-  messages = 0,
-}: {
-  notifications?: number;
-  messages?: number;
-}) {
+function LoggedInControls() {
   const [me, setMe] = React.useState<Me | null>(null);
   const roles = me?.roles ?? [];
   const isAdmin = roles.includes("admin");
   const isCompany = roles.includes("company");
   const isUser = roles.includes("user") && !isAdmin && !isCompany;
   const [loadingMe, setLoadingMe] = React.useState(true);
-
+  const isLoggedIn =
+    !!getAccessToken() && !isAccessTokenExpired(getAccessToken());
   const [openNotif, setOpenNotif] = React.useState(false);
   const [openMsg, setOpenMsg] = React.useState(false);
   const [openAvatar, setOpenAvatar] = React.useState(false);
@@ -187,138 +188,6 @@ function LoggedInControls({
 
   return (
     <div className="ml-auto flex items-center">
-      {/* Notif */}
-      {/*<div*/}
-      {/*  className="relative mr-3"*/}
-      {/*  ref={notifRef}*/}
-      {/*>*/}
-      {/*  <KxIconButton*/}
-      {/*    label="Thông báo"*/}
-      {/*    onClick={() => {*/}
-      {/*      setOpenNotif((v) => !v);*/}
-      {/*      setOpenMsg(false);*/}
-      {/*      setOpenAvatar(false);*/}
-      {/*    }}*/}
-      {/*    counter={notifications}*/}
-      {/*  >*/}
-      {/*    <Bell className="h-5 w-5 text-slate-700" />*/}
-      {/*  </KxIconButton>*/}
-      {/*  <KxDropdown*/}
-      {/*    open={openNotif}*/}
-      {/*    title="Thông báo"*/}
-      {/*  >*/}
-      {/*    {notifications <= 0 ? (*/}
-      {/*      <div className="flex flex-col items-center justify-center px-4 py-8 text-center">*/}
-      {/*        <div className="mb-3 flex h-20 w-20 items-center justify-center rounded-full bg-slate-100">*/}
-      {/*          <span className="text-4xl">🤖</span>*/}
-      {/*        </div>*/}
-      {/*        <div className="text-sm text-slate-500">*/}
-      {/*          Bạn chưa có thông báo nào*/}
-      {/*        </div>*/}
-      {/*      </div>*/}
-      {/*    ) : (*/}
-      {/*      <ul className="max-h-80 overflow-auto p-2 text-[15px]">*/}
-      {/*        {Array.from({ length: Math.min(5, notifications) }).map(*/}
-      {/*          (_, i) => (*/}
-      {/*            <li*/}
-      {/*              key={i}*/}
-      {/*              className="rounded-xl p-3 hover:bg-slate-50"*/}
-      {/*            >*/}
-      {/*              <div className="font-medium text-slate-800">*/}
-      {/*                Thông báo #{i + 1}*/}
-      {/*              </div>*/}
-      {/*              <div className="mt-0.5 text-sm text-slate-500">*/}
-      {/*                Vừa cập nhật*/}
-      {/*              </div>*/}
-      {/*            </li>*/}
-      {/*          )*/}
-      {/*        )}*/}
-      {/*      </ul>*/}
-      {/*    )}*/}
-      {/*    <div className="border-t border-slate-100 bg-slate-50/60 px-4 py-2 text-right">*/}
-      {/*      <a*/}
-      {/*        href="#all-notifications"*/}
-      {/*        className="text-[13px] font-semibold"*/}
-      {/*        style={{ color: brand.green }}*/}
-      {/*      >*/}
-      {/*        Xem tất cả →*/}
-      {/*      </a>*/}
-      {/*    </div>*/}
-      {/*  </KxDropdown>*/}
-      {/*</div>*/}
-
-      {/* Messages */}
-      {/*<div*/}
-      {/*  className="relative mr-3"*/}
-      {/*  ref={msgRef}*/}
-      {/*>*/}
-      {/*  <KxIconButton*/}
-      {/*    label="Tin nhắn"*/}
-      {/*    onClick={() => {*/}
-      {/*      setOpenMsg((v) => !v);*/}
-      {/*      setOpenNotif(false);*/}
-      {/*      setOpenAvatar(false);*/}
-      {/*    }}*/}
-      {/*    counter={messages}*/}
-      {/*  >*/}
-      {/*    <MessageCircleMore className="h-5 w-5 text-slate-700" />*/}
-      {/*  </KxIconButton>*/}
-      {/*  <KxDropdown*/}
-      {/*    open={openMsg}*/}
-      {/*    title="Tin nhắn"*/}
-      {/*    widthClass="w-[22rem]"*/}
-      {/*  >*/}
-      {/*    {messages <= 0 ? (*/}
-      {/*      <div className="flex flex-col items-center justify-center px-4 py-8 text-center">*/}
-      {/*        <div className="mb-3 flex h-20 w-20 items-center justify-center rounded-full bg-slate-100">*/}
-      {/*          <span className="text-4xl">💬</span>*/}
-      {/*        </div>*/}
-      {/*        <div className="text-sm text-slate-500">*/}
-      {/*          Bạn chưa có tin nhắn nào*/}
-      {/*        </div>*/}
-      {/*      </div>*/}
-      {/*    ) : (*/}
-      {/*      <ul className="max-h-80 overflow-auto p-2 text-[15px]">*/}
-      {/*        {Array.from({ length: Math.min(5, messages) }).map((_, i) => (*/}
-      {/*          <li*/}
-      {/*            key={i}*/}
-      {/*            className="flex items-start gap-3 rounded-xl p-3 hover:bg-slate-50"*/}
-      {/*          >*/}
-      {/*            <img*/}
-      {/*              src={avatarUrl}*/}
-      {/*              alt="avatar"*/}
-      {/*              className="h-11 w-11 rounded-full object-cover"*/}
-      {/*              referrerPolicy="no-referrer"*/}
-      {/*            />*/}
-      {/*            <div className="min-w-0 flex-1">*/}
-      {/*              <div className="flex items-center justify-between">*/}
-      {/*                <div className="truncate font-semibold text-slate-800">*/}
-      {/*                  Người dùng {i + 1}*/}
-      {/*                </div>*/}
-      {/*                <span className="shrink-0 text-xs text-slate-400">*/}
-      {/*                  2 phút*/}
-      {/*                </span>*/}
-      {/*              </div>*/}
-      {/*              <div className="mt-0.5 truncate text-sm text-slate-500">*/}
-      {/*                Tin nhắn demo #{i + 1} • Xem chi tiết…*/}
-      {/*              </div>*/}
-      {/*            </div>*/}
-      {/*          </li>*/}
-      {/*        ))}*/}
-      {/*      </ul>*/}
-      {/*    )}*/}
-      {/*    <div className="border-t border-slate-100 bg-slate-50/60 px-4 py-2 text-right">*/}
-      {/*      <a*/}
-      {/*        href="#all-messages"*/}
-      {/*        className="text-[13px] font-semibold"*/}
-      {/*        style={{ color: brand.green }}*/}
-      {/*      >*/}
-      {/*        Xem tất cả →*/}
-      {/*      </a>*/}
-      {/*    </div>*/}
-      {/*  </KxDropdown>*/}
-      {/*</div>*/}
-
       {/* Avatar */}
       <div
         className="relative mr-4"
@@ -422,31 +291,8 @@ function LoggedInControls({
                 <li>
                   <Link href={"/cv"}>Tạo CV</Link>
                 </li>
-                {/*<li>Nhà tuyển dụng muốn kết nối với bạn</li>*/}
-                {/*<li>Nhà tuyển dụng xem hồ sơ</li>*/}
               </ul>
             )}
-            {/* Email & Notifications */} {/*<button*/}
-            {/*  onClick={() => toggleSection("email")}*/}
-            {/*  className="mt-1 flex w-full items-center justify-between rounded-xl px-3 py-2 font-semibold text-slate-700 hover:bg-slate-50"*/}
-            {/*>*/}
-            {/*  <span className="inline-flex items-center gap-2">*/}
-            {/*    <Mail className="h-5 w-5 text-green-600" /> Cài đặt email &*/}
-            {/*    thông báo*/}
-            {/*  </span>*/}
-            {/*  <ChevronDown*/}
-            {/*    className={`h-4 w-4 transition-transform ${*/}
-            {/*      avatarSections.email ? "rotate-180" : ""*/}
-            {/*    }`}*/}
-            {/*  />*/}
-            {/*</button>*/}
-            {/*{avatarSections.email && (*/}
-            {/*  <ul className="mb-2 ml-10 list-disc space-y-1 text-[14px] text-slate-600">*/}
-            {/*    <li>Tần suất email</li>*/}
-            {/*    <li>Thiết lập thông báo</li>*/}
-            {/*  </ul>*/}
-            {/*)}
-             */}
             {/* Privacy */}
             <button
               onClick={() => toggleSection("privacy")}
@@ -494,6 +340,8 @@ function LoggedInControls({
               </ul>
             )}
           </div>
+
+          <JobAlertsToggle isLoggedIn={isLoggedIn} />
 
           <div className="border-t border-slate-100 bg-slate-50/60 px-4 py-3">
             <button

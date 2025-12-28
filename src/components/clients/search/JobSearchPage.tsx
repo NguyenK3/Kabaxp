@@ -42,6 +42,7 @@ import JobCard from "@/components/clients/search/JobCard";
 import FilterPanel from "@/components/clients/search/FilterPanel";
 import { expOptions } from "@/components/clients/search/mockData";
 import qs from "qs";
+import { clearTokens, getAccessToken, isAccessTokenExpired } from "@/api/token";
 
 // ===== Types khớp với backend /jobs =====
 export type JobPostApi = {
@@ -238,23 +239,45 @@ export function JobSearchPage() {
   >([]);
 
   const apiBase = process.env.NEXT_PUBLIC_API_BASE ?? "";
-  const http = React.useMemo(
-    () =>
-      axios.create({
-        baseURL: apiBase || undefined,
-        withCredentials: true,
-        headers: { Accept: "application/json" },
-        paramsSerializer: {
-          serialize: (params) =>
-            qs.stringify(params, {
-              arrayFormat: "repeat",
-              skipNulls: true,
-              encode: true,
-            }),
-        },
-      }),
-    [apiBase]
-  );
+  const http = React.useMemo(() => {
+    const client = axios.create({
+      baseURL: apiBase,
+      paramsSerializer: {
+        serialize: (params) =>
+          qs.stringify(params, {
+            arrayFormat: "repeat",
+            skipNulls: true,
+            encode: true,
+          }),
+      },
+    });
+
+    // ✅ Attach JWT nếu có (logged-in)
+    client.interceptors.request.use((config) => {
+      const token = getAccessToken();
+      if (token && !isAccessTokenExpired(token)) {
+        config.headers = config.headers ?? {};
+        config.headers.Authorization = `Bearer ${token}`;
+      }
+      return config;
+    });
+
+    // ✅ Nếu backend trả 401 -> clear token để UI sync lại
+    client.interceptors.response.use(
+      (res) => res,
+      (error: unknown) => {
+        // axios error type-guard nhẹ
+        const anyErr = error as { response?: { status?: number } };
+        if (anyErr?.response?.status === 401) {
+          clearTokens();
+          window.dispatchEvent(new Event("auth:changed"));
+        }
+        return Promise.reject(error);
+      }
+    );
+
+    return client;
+  }, [apiBase]);
 
   // gọi backend /jobs/industries
   React.useEffect(() => {
