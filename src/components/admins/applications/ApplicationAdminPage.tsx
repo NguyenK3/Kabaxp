@@ -128,6 +128,7 @@ const STAGE_TO_IV_STAGE: Partial<Record<Stage, IvStage[]>> = {
 function ApplicationsAdminInner() {
   const router = useRouter();
   const sp = useSearchParams();
+  const [cvListOpen, setCvListOpen] = useState(false);
 
   // companyId: lấy từ URL hoặc localStorage; nếu thiếu -> chuyển qua chọn công ty
   const [companyId, setCompanyId] = useState<number | undefined>(undefined);
@@ -1152,11 +1153,18 @@ function ApplicationsAdminInner() {
                   <Separator />
 
                   <div className="flex flex-wrap gap-2">
+                    {/*<Button*/}
+                    {/*  variant="secondary"*/}
+                    {/*  onClick={() => drawerId && openCv(drawerId)}*/}
+                    {/*>*/}
+                    {/*  <FileText className="mr-2 h-4 w-4" /> Xem CV*/}
+                    {/*</Button>*/}
                     <Button
                       variant="secondary"
-                      onClick={() => drawerId && openCv(drawerId)}
+                      onClick={() => setCvListOpen(true)}
+                      disabled={!drawerId}
                     >
-                      <FileText className="mr-2 h-4 w-4" /> Xem CV
+                      <FileText className="mr-2 h-4 w-4" /> Danh sách CV
                     </Button>
 
                     {currentApp ? (
@@ -2049,6 +2057,103 @@ function ApplicationsAdminInner() {
           </div>
         </DrawerContent>
       </Drawer>
+
+      <Dialog
+        open={cvListOpen}
+        onOpenChange={setCvListOpen}
+      >
+        <DialogContent className="max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>Danh sách CV</DialogTitle>
+            <DialogDescription>
+              Mỗi lần ứng viên upload CV sẽ được lưu thành một phiên bản.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="flex items-center justify-between gap-2">
+            <div className="text-muted-foreground text-sm">
+              Tổng: {statusData?.resumeHistory?.length ?? 0} CV
+            </div>
+
+            {/* Nếu bạn vẫn muốn nút mở “CV mới nhất” theo cơ chế cũ (qua BE) */}
+            <Button
+              variant="secondary"
+              onClick={() => drawerId && openCv(drawerId)}
+              disabled={!drawerId}
+            >
+              <ExternalLink className="mr-2 h-4 w-4" /> Mở CV mới nhất
+            </Button>
+          </div>
+
+          <Separator />
+
+          {(statusData?.resumeHistory?.length ?? 0) === 0 ? (
+            <div className="text-muted-foreground text-sm">Chưa có CV nào.</div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>#</TableHead>
+                  <TableHead>Tên file</TableHead>
+                  <TableHead>Ngày upload</TableHead>
+                  <TableHead className="text-right">Hành động</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {(statusData?.resumeHistory ?? []).map((cv, idx) => (
+                  <TableRow key={cv.id}>
+                    <TableCell>{idx + 1}</TableCell>
+                    <TableCell className="font-medium">
+                      {cv.filename ?? cv.pathname ?? `CV-${cv.id}`}
+                    </TableCell>
+                    <TableCell>
+                      <DateText value={cv.createdAt} />
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-2">
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() =>
+                            window.open(cv.url, "_blank", "noopener,noreferrer")
+                          }
+                        >
+                          <ExternalLink className="mr-2 h-4 w-4" /> Mở
+                        </Button>
+
+                        {cv.downloadUrl ? (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() =>
+                              window.open(
+                                cv.downloadUrl!,
+                                "_blank",
+                                "noopener,noreferrer"
+                              )
+                            }
+                          >
+                            <Download className="mr-2 h-4 w-4" /> Tải
+                          </Button>
+                        ) : null}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setCvListOpen(false)}
+            >
+              Đóng
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Schedule Interview Dialog */}
       <Dialog

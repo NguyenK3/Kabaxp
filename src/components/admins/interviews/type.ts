@@ -106,6 +106,7 @@ export type ApplicationStatus = {
     sequence: number;
   }[];
   resume: { linkCV: string; addedDate: string } | null;
+  resumeHistory: ResumeHistoryItem[];
   candidate: {
     id: number;
     displayName: string;
@@ -218,4 +219,15 @@ export type AssessmentResult = {
 export type ReviewAssessmentPayload = {
   score: number;
   comment?: string;
+};
+
+export type ResumeHistoryItem = {
+  id: number;
+  url: string;
+  downloadUrl?: string | null;
+  pathname?: string | null;
+  filename?: string | null;
+  contentType?: string | null;
+  size?: number | null;
+  createdAt: string;
 };
