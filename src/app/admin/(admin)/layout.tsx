@@ -62,6 +62,7 @@ export default function AdminOnlyLayout({
       const token = getAccessToken();
 
       if (!token) {
+        if (cancelled) return;
         // Chưa đăng nhập → tống ra trang login
         setStatus("forbidden");
         router.replace("/auth/login");
@@ -81,7 +82,7 @@ export default function AdminOnlyLayout({
         }
 
         if (!res.ok) {
-          setStatus("forbidden");
+          if (!cancelled) setStatus("forbidden");
           return;
         }
 
@@ -104,10 +105,19 @@ export default function AdminOnlyLayout({
       }
     }
 
-    checkRole();
+    const onAuthChanged = () => {
+      if (cancelled) return;
+      setStatus("loading");
+      void checkRole();
+    };
+
+    window.addEventListener("auth:changed", onAuthChanged);
+
+    void checkRole();
 
     return () => {
       cancelled = true;
+      window.removeEventListener("auth:changed", onAuthChanged);
     };
   }, [router]);
 

@@ -21,11 +21,7 @@ import {
 import { brand } from "@/components/clients/home/tokens/brand";
 import Link from "next/link";
 import { toast } from "sonner";
-import {
-  clearAccessToken,
-  getAccessToken,
-  isAccessTokenExpired,
-} from "@/api/token";
+import { clearTokens, getAccessToken, isAccessTokenExpired } from "@/api/token";
 import { JobAlertsToggle } from "@/components/clients/home/organisms/JobAlertsToggle";
 import { useAuth } from "@/components/clients/home/lib/auth-store";
 
@@ -176,7 +172,7 @@ function LoggedInControls() {
     } catch {
       // ignore
     } finally {
-      clearAccessToken();
+      clearTokens();
       setMe(null);
       toast.success("Đã đăng xuất");
       window.dispatchEvent(new Event("auth:changed"));
