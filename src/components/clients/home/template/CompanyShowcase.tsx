@@ -693,31 +693,31 @@ export default function CompanyShowcasePage() {
         </Tabs>
 
         {/* CTA cuối trang */}
-        <AnimatePresence>
-          {!loading && (featured.length > 0 || reputable.length > 0) && (
-            <motion.div
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              className="mt-8"
-            >
-              <Card className="flex flex-col items-start justify-between gap-3 rounded-2xl border bg-white/80 p-5 md:flex-row md:items-center">
-                <div>
-                  <div className="text-sm font-semibold text-slate-900">
-                    Bạn là nhà tuyển dụng?
-                  </div>
-                  <div className="text-sm text-slate-600">
-                    Hãy hoàn thiện hồ sơ để AI ưu tiên hiển thị trong Top.
-                  </div>
-                </div>
-                <Button className="rounded-full">
-                  <Link href={"/auth/login"}>Tạo / Cập nhật trang công ty</Link>
-                  <ChevronRight className="ml-1 h-4 w-4" />
-                </Button>
-              </Card>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {/*<AnimatePresence>*/}
+        {/*  {!loading && (featured.length > 0 || reputable.length > 0) && (*/}
+        {/*    <motion.div*/}
+        {/*      initial={{ opacity: 0, y: 8 }}*/}
+        {/*      animate={{ opacity: 1, y: 0 }}*/}
+        {/*      exit={{ opacity: 0 }}*/}
+        {/*      className="mt-8"*/}
+        {/*    >*/}
+        {/*      <Card className="flex flex-col items-start justify-between gap-3 rounded-2xl border bg-white/80 p-5 md:flex-row md:items-center">*/}
+        {/*        <div>*/}
+        {/*          <div className="text-sm font-semibold text-slate-900">*/}
+        {/*            Bạn là nhà tuyển dụng?*/}
+        {/*          </div>*/}
+        {/*          <div className="text-sm text-slate-600">*/}
+        {/*            Hãy hoàn thiện hồ sơ để AI ưu tiên hiển thị trong Top.*/}
+        {/*          </div>*/}
+        {/*        </div>*/}
+        {/*        <Button className="rounded-full">*/}
+        {/*          <Link href={"/auth/login"}>Tạo / Cập nhật trang công ty</Link>*/}
+        {/*          <ChevronRight className="ml-1 h-4 w-4" />*/}
+        {/*        </Button>*/}
+        {/*      </Card>*/}
+        {/*    </motion.div>*/}
+        {/*  )}*/}
+        {/*</AnimatePresence>*/}
       </section>
     </div>
   );

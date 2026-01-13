@@ -995,21 +995,21 @@ export default function BestJobsPage() {
           </Card>
 
           {/* Footer CTA */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-700">
-            <div className="flex min-w-0 items-center gap-2">
-              <Sparkles className="size-4 text-indigo-500" />
-              <p className="truncate">
-                Muốn nhận thêm gợi ý? Bật thông báo việc làm chất mỗi tuần.
-              </p>
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8 rounded-full px-3"
-            >
-              Bật thông báo <ChevronRight className="ml-1 size-3.5" />
-            </Button>
-          </div>
+          {/*<div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-700">*/}
+          {/*  <div className="flex min-w-0 items-center gap-2">*/}
+          {/*    <Sparkles className="size-4 text-indigo-500" />*/}
+          {/*    <p className="truncate">*/}
+          {/*      Muốn nhận thêm gợi ý? Bật thông báo việc làm chất mỗi tuần.*/}
+          {/*    </p>*/}
+          {/*  </div>*/}
+          {/*  <Button*/}
+          {/*    variant="outline"*/}
+          {/*    size="sm"*/}
+          {/*    className="h-8 rounded-full px-3"*/}
+          {/*  >*/}
+          {/*    Bật thông báo <ChevronRight className="ml-1 size-3.5" />*/}
+          {/*  </Button>*/}
+          {/*</div>*/}
         </section>
       </main>
 
