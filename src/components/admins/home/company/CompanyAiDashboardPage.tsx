@@ -1675,73 +1675,6 @@ type JobPostListItem = {
   salaryTo?: number | null;
 };
 
-/* =========================================================================
-   1B. AI ASK + INDEX TYPES (router + retrieval + index)
-   ========================================================================= */
-
-type MetricGlossaryItem = {
-  label?: string;
-  definition?: string;
-  formula?: string;
-  caveats?: string[];
-  tips?: string[];
-};
-
-type DataQuality = {
-  warnings?: string[];
-  missingSignals?: string[];
-};
-
-type Evidence = {
-  metricKey?: string;
-  value?: string | number | null;
-  source?: string;
-  relatedJobPostIds?: number[];
-};
-
-type InsightItem = {
-  title: string;
-  summary?: string;
-  evidence?: Evidence[];
-  implication?: string;
-  suggestedActions?: string[];
-};
-
-type AiAskInput = {
-  question: string;
-  context?: { metricKey?: string; jobPostId?: number };
-};
-
-type AiAskOutput =
-  | {
-      status: "needs_clarification";
-      followUpQuestions: string[];
-      answer?: string | null;
-      evidence?: Evidence[] | null;
-      assumptions?: string[];
-      nextActions?: string[];
-    }
-  | {
-      status: "answered";
-      answer: string;
-      evidence: Evidence[];
-      assumptions?: string[];
-      nextActions?: string[];
-      followUpQuestions?: string[];
-    };
-
-type AiIndexJobsInput = {
-  rebuild?: boolean;
-  limit?: number;
-};
-
-type AiIndexJobsOutput = {
-  status?: "ok" | "error";
-  indexedCount?: number;
-  upsertedCount?: number;
-  message?: string;
-};
-
 /** Root JSON đúng với output từ backend (AiCompanyDashboardOutput). */
 type AiCompanyDashboardOutput = {
   companyId: number;
@@ -1755,56 +1688,14 @@ type AiCompanyDashboardOutput = {
   charts?: Charts | null;
   jobPostsList?: JobPostListItem[] | null;
 
-  // New fields (router + RAG patch)
-  metricGlossary?: Record<string, MetricGlossaryItem> | null;
-  dataQuality?: DataQuality | null;
-  suggestedQuestions?: string[] | null;
-  insights?: InsightItem[] | null;
-
   [key: string]: unknown;
 };
 
 /* =========================================================================
-   2. FETCH HOOK — /companies/:id/ai-dashboard
+   2. FETCH HOOK — /companies/:id/dashboard
    ========================================================================= */
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8080";
-
-async function askAiDashboard(companyId: number, payload: AiAskInput) {
-  const token = getAccessToken();
-  const res = await fetch(
-    `${API_BASE}/companies/${companyId}/ai-dashboard/ask`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      credentials: "include",
-      body: JSON.stringify(payload),
-    }
-  );
-  if (!res.ok)
-    throw new Error(`Ask AI failed: ${res.status} ${res.statusText}`);
-  return (await res.json()) as AiAskOutput;
-}
-
-async function indexCompanyJobs(companyId: number, payload: AiIndexJobsInput) {
-  const token = getAccessToken();
-  const res = await fetch(`${API_BASE}/companies/${companyId}/ai-index/jobs`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-    credentials: "include",
-    body: JSON.stringify(payload),
-  });
-  if (!res.ok) {
-    throw new Error(`Index jobs failed: ${res.status} ${res.statusText}`);
-  }
-  return (await res.json()) as AiIndexJobsOutput;
-}
 
 function useCompanyDashboard(companyId: number | null) {
   const [data, setData] = React.useState<AiCompanyDashboardOutput | null>(null);
@@ -1824,7 +1715,7 @@ function useCompanyDashboard(companyId: number | null) {
       try {
         const token = getAccessToken();
         const res = await fetch(
-          `${API_BASE}/companies/${companyId}/ai-dashboard`,
+          `${API_BASE}/companies/${companyId}/dashboard`,
           {
             credentials: "include",
             headers: { Authorization: `Bearer ${token}` },
@@ -1839,13 +1730,13 @@ function useCompanyDashboard(companyId: number | null) {
 
         if (!cancelled) {
           setData(json);
-          toast.success(`AI dashboard đã sẵn sàng cho công ty #${companyId}`);
+          toast.success(`Dashboard đã sẵn sàng cho công ty #${companyId}`);
         }
       } catch (err) {
         if (!cancelled) {
           console.error(err);
-          setError("Không tải được AI dashboard. Vui lòng thử lại.");
-          toast.error("Không tải được dữ liệu AI dashboard");
+          setError("Không tải được dashboard. Vui lòng thử lại.");
+          toast.error("Không tải được dữ liệu dashboard");
         }
       } finally {
         if (!cancelled) {
@@ -1991,7 +1882,7 @@ function HeaderHero({
 
   const shortSummary =
     overview.summaryCompany ??
-    "Ảnh chụp AI về tuyển dụng, thương hiệu và hiệu suất job của công ty.";
+    "Ảnh chụp về tuyển dụng, thương hiệu và hiệu suất job của công ty.";
 
   const totalJobs = metrics.totalJobPosts ?? null;
   const openJobs = metrics.openJobPosts ?? null;
@@ -2047,7 +1938,7 @@ function HeaderHero({
               </CardTitle>
               <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-sky-500/20 via-emerald-400/20 to-violet-400/20 px-2.5 py-0.5 text-[11px] font-medium text-sky-100 ring-1 ring-sky-400/40">
                 <Sparkles className="h-3 w-3 text-emerald-200" />
-                AI Hiring Dashboard
+                Hiring Dashboard
               </span>
             </div>
 
@@ -2755,9 +2646,9 @@ function RecommendationBoard({
     return (
       <SoftCard>
         <CardHeader className="pb-3">
-          <CardTitle className="text-sm">AI Action Board</CardTitle>
+          <CardTitle className="text-sm">Action Board</CardTitle>
           <CardDescription className="text-xs text-slate-300">
-            Chưa có khuyến nghị cụ thể từ AI cho snapshot này.
+            Chưa có khuyến nghị cụ thể cho snapshot này.
           </CardDescription>
         </CardHeader>
       </SoftCard>
@@ -2769,7 +2660,7 @@ function RecommendationBoard({
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <CardTitle className="text-sm">AI Action Board</CardTitle>
+            <CardTitle className="text-sm">Action Board</CardTitle>
             <CardDescription className="text-xs text-slate-300">
               Hành động nhanh, chiến lược dài hạn và rủi ro cần theo dõi
               (mapping trực tiếp từ{" "}
@@ -3025,49 +2916,6 @@ function EngagementDetailPanel({
 export function CompanyAiDashboardShell({ companyId }: { companyId: number }) {
   const { data, loading, error, reload } = useCompanyDashboard(companyId);
 
-  // AI Tools state (index + ask)
-  const [indexLoading, setIndexLoading] = React.useState(false);
-  const [indexMsg, setIndexMsg] = React.useState<string | null>(null);
-
-  const [askQuestion, setAskQuestion] = React.useState("");
-  const [askLoading, setAskLoading] = React.useState(false);
-  const [askError, setAskError] = React.useState<string | null>(null);
-  const [askResult, setAskResult] = React.useState<AiAskOutput | null>(null);
-
-  async function onIndexJobs(rebuild: boolean) {
-    try {
-      setIndexLoading(true);
-      setIndexMsg(null);
-      const out = await indexCompanyJobs(companyId, { rebuild, limit: 2000 });
-      const msg =
-        out.message ??
-        `Indexed=${out.indexedCount ?? 0}, Upserted=${out.upsertedCount ?? 0}`;
-      setIndexMsg(msg);
-      toast.success(msg);
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      setIndexMsg(msg);
-      toast.error(msg);
-    } finally {
-      setIndexLoading(false);
-    }
-  }
-
-  async function onAsk(q: string) {
-    try {
-      setAskLoading(true);
-      setAskError(null);
-      const out = await askAiDashboard(companyId, { question: q });
-      setAskResult(out);
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      setAskError(msg);
-      toast.error(msg);
-    } finally {
-      setAskLoading(false);
-    }
-  }
-
   return (
     <>
       <Toaster
@@ -3114,199 +2962,6 @@ export function CompanyAiDashboardShell({ companyId }: { companyId: number }) {
           {/* KPI STRIP */}
           <Section delay={0.05}>
             <KpiStrip data={data} />
-          </Section>
-
-          {/* AI TOOLS: INDEX + ASK (router + retrieval) */}
-          <Section delay={0.06}>
-            <div className="grid gap-4 lg:grid-cols-12">
-              <SoftCard className="lg:col-span-5">
-                <CardHeader className="pb-2">
-                  <div className="flex items-center gap-2">
-                    <div className="grid h-8 w-8 place-items-center rounded-2xl bg-gradient-to-br from-sky-400/90 to-violet-400 text-slate-950 shadow-md">
-                      <Sparkles className="h-3.5 w-3.5" />
-                    </div>
-                    <div>
-                      <CardTitle className="text-sm">AI Index (Jobs)</CardTitle>
-                      <CardDescription className="text-xs text-slate-300">
-                        Build vector index để AI truy xuất toàn bộ jobs của công
-                        ty.
-                      </CardDescription>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-3 pb-4">
-                  <div className="flex flex-wrap gap-2">
-                    <Button
-                      size="sm"
-                      className="rounded-full"
-                      disabled={indexLoading}
-                      onClick={() => onIndexJobs(false)}
-                    >
-                      {indexLoading ? "Đang index…" : "Index jobs"}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="rounded-full border-slate-700/80 bg-slate-950/40 text-slate-100 hover:bg-slate-900/60"
-                      disabled={indexLoading}
-                      onClick={() => onIndexJobs(true)}
-                    >
-                      Rebuild
-                    </Button>
-                  </div>
-
-                  {indexMsg ? (
-                    <div className="rounded-2xl bg-slate-950/60 p-3 text-xs text-slate-200 ring-1 ring-slate-800/70">
-                      {indexMsg}
-                    </div>
-                  ) : null}
-
-                  <div className="text-[11px] text-slate-400">
-                    Gợi ý: chạy <b>Rebuild</b> sau khi import dữ liệu hoặc thay
-                    đổi job descriptions/skills.
-                  </div>
-                </CardContent>
-              </SoftCard>
-
-              <SoftCard className="lg:col-span-7">
-                <CardHeader className="pb-2">
-                  <div className="flex items-center gap-2">
-                    <div className="grid h-8 w-8 place-items-center rounded-2xl bg-gradient-to-br from-emerald-400/90 to-sky-400 text-slate-950 shadow-md">
-                      <Send className="h-3.5 w-3.5" />
-                    </div>
-                    <div>
-                      <CardTitle className="text-sm">Ask AI</CardTitle>
-                      <CardDescription className="text-xs text-slate-300">
-                        Router ưu tiên query dữ liệu thật (jobs/skills/time
-                        window), và dùng RAG khi cần.
-                      </CardDescription>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-3 pb-4">
-                  <div className="flex flex-col gap-2 sm:flex-row">
-                    <input
-                      value={askQuestion}
-                      onChange={(e) => setAskQuestion(e.target.value)}
-                      placeholder='VD: "7 ngày gần đây có job nào có skills PLC programming không?"'
-                      className="h-10 w-full rounded-2xl bg-slate-950/50 px-3 text-sm text-slate-100 ring-1 ring-slate-800/70 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500/60"
-                    />
-                    <Button
-                      className="h-10 rounded-2xl"
-                      disabled={askLoading || !askQuestion.trim()}
-                      onClick={() => onAsk(askQuestion)}
-                    >
-                      {askLoading ? "Đang hỏi…" : "Ask"}
-                    </Button>
-                  </div>
-
-                  {data?.suggestedQuestions?.length ? (
-                    <div className="flex flex-wrap gap-2">
-                      {data.suggestedQuestions.slice(0, 6).map((q, i) => (
-                        <Button
-                          key={i}
-                          variant="outline"
-                          size="sm"
-                          className="h-8 rounded-full border-slate-800/80 bg-slate-950/30 text-xs text-slate-200 hover:bg-slate-900/60"
-                          onClick={() => {
-                            setAskQuestion(q);
-                            void onAsk(q);
-                          }}
-                        >
-                          {q}
-                        </Button>
-                      ))}
-                    </div>
-                  ) : null}
-
-                  {data?.dataQuality?.warnings?.length ? (
-                    <div className="rounded-2xl bg-amber-950/40 p-3 text-xs text-amber-100 ring-1 ring-amber-500/40">
-                      <div className="mb-1 flex items-center gap-2 font-medium">
-                        <AlertTriangle className="h-4 w-4" /> Data quality
-                      </div>
-                      <ul className="list-disc space-y-1 pl-5">
-                        {data.dataQuality.warnings.slice(0, 5).map((w, i) => (
-                          <li key={i}>{w}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  ) : null}
-
-                  {askError ? (
-                    <div className="rounded-2xl bg-rose-950/50 p-3 text-xs text-rose-100 ring-1 ring-rose-500/50">
-                      {askError}
-                    </div>
-                  ) : null}
-
-                  {askResult?.status === "needs_clarification" ? (
-                    <div className="rounded-2xl bg-slate-950/60 p-3 text-xs text-slate-200 ring-1 ring-slate-800/70">
-                      <div className="mb-2 text-[11px] text-slate-400">
-                        AI cần làm rõ:
-                      </div>
-                      <div className="flex flex-col gap-2">
-                        {askResult.followUpQuestions.map((fq, i) => (
-                          <Button
-                            key={i}
-                            variant="outline"
-                            size="sm"
-                            className="justify-start rounded-2xl border-slate-800/80 bg-slate-950/30 text-left text-xs text-slate-200 hover:bg-slate-900/60"
-                            onClick={() => {
-                              setAskQuestion(fq);
-                              void onAsk(fq);
-                            }}
-                          >
-                            {fq}
-                          </Button>
-                        ))}
-                      </div>
-                    </div>
-                  ) : null}
-
-                  {askResult?.status === "answered" ? (
-                    <div className="rounded-2xl bg-slate-950/60 p-3 text-sm text-slate-100 ring-1 ring-slate-800/70">
-                      <div className="whitespace-pre-wrap leading-relaxed">
-                        {askResult.answer}
-                      </div>
-
-                      {askResult.nextActions?.length ? (
-                        <>
-                          <div className="mt-3 text-[11px] font-medium text-slate-300">
-                            Next actions
-                          </div>
-                          <ul className="mt-1 list-disc space-y-1 pl-5 text-xs text-slate-200">
-                            {askResult.nextActions.slice(0, 5).map((x, i) => (
-                              <li key={i}>{x}</li>
-                            ))}
-                          </ul>
-                        </>
-                      ) : null}
-
-                      {askResult.evidence?.length ? (
-                        <>
-                          <div className="mt-3 text-[11px] font-medium text-slate-300">
-                            Evidence
-                          </div>
-                          <ul className="mt-1 list-disc space-y-1 pl-5 text-xs text-slate-200">
-                            {askResult.evidence.slice(0, 8).map((ev, i) => (
-                              <li key={i}>
-                                {(ev.source ?? "source").toString()}
-                                {ev.relatedJobPostIds?.length ? (
-                                  <>
-                                    {" "}
-                                    — jobPostIds:{" "}
-                                    {ev.relatedJobPostIds.join(", ")}
-                                  </>
-                                ) : null}
-                              </li>
-                            ))}
-                          </ul>
-                        </>
-                      ) : null}
-                    </div>
-                  ) : null}
-                </CardContent>
-              </SoftCard>
-            </div>
           </Section>
 
           {/* CHARTS */}
