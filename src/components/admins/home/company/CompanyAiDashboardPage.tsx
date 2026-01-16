@@ -2909,6 +2909,255 @@ function EngagementDetailPanel({
   );
 }
 
+// ==== Types cho API no-AI recommend candidates ====
+
+type RecommendNoAiRequestBody = {
+  limit?: number;
+  includeApplied?: boolean;
+  stages?: string[];
+  minSkillCoverage?: number;
+  excludeUserIds?: number[];
+  requireResumeParsing?: boolean;
+};
+
+type RecommendedCandidate = {
+  userId: number;
+  displayName: string | null;
+  email: string;
+  phoneNumber: string | null;
+  score: number; // 0..100
+  skillCoverage: number; // 0..1
+  matchedSkills: string[];
+  jobSkills: string[];
+  latestStage: string | null;
+};
+
+type RecommendNoAiResponse = {
+  jobPostId: number;
+  jobSkillCount: number;
+  count: number;
+  results: RecommendedCandidate[];
+};
+
+// ==== Panel component ====
+
+function CandidateRecommendationNoAiPanel({
+  data,
+  API_BASE,
+}: {
+  data: AiCompanyDashboardOutput | null;
+  API_BASE: string;
+}) {
+  const jobs = React.useMemo(
+    () => data?.jobPostsList ?? [],
+    [data?.jobPostsList]
+  );
+
+  const [jobPostId, setJobPostId] = React.useState<number | null>(
+    jobs[0]?.id ?? null
+  );
+  const [limit, setLimit] = React.useState<number>(20);
+  const [minSkillCoverage, setMinSkillCoverage] = React.useState<string>("0.2");
+  const [includeApplied, setIncludeApplied] = React.useState<boolean>(false);
+  const [requireResumeParsing, setRequireResumeParsing] =
+    React.useState<boolean>(true);
+
+  const [loading, setLoading] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const [result, setResult] = React.useState<RecommendNoAiResponse | null>(
+    null
+  );
+
+  React.useEffect(() => {
+    if (!jobPostId && jobs[0]?.id) setJobPostId(jobs[0].id);
+  }, [jobs, jobPostId]);
+
+  const run = async () => {
+    if (!jobPostId) {
+      toast.error("Chưa chọn job để gợi ý ứng viên");
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+
+    try {
+      const token = getAccessToken();
+
+      const body: RecommendNoAiRequestBody = {
+        limit,
+        includeApplied,
+        requireResumeParsing,
+      };
+
+      const min = Number(minSkillCoverage);
+      if (!Number.isNaN(min))
+        body.minSkillCoverage = Math.max(0, Math.min(1, min));
+
+      const res = await fetch(
+        `${API_BASE}/jobs/${jobPostId}/recommend-candidates/no-ai`,
+        {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(body),
+        }
+      );
+
+      if (!res.ok)
+        throw new Error(`Request failed: ${res.status} ${res.statusText}`);
+
+      const json = (await res.json()) as RecommendNoAiResponse;
+      setResult(json);
+      toast.success(`Đã gợi ý ${json.results.length} ứng viên`);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Unknown error";
+      setError(msg);
+      toast.error(msg);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Card className="mt-6">
+      <CardHeader>
+        <CardTitle>Gợi ý ứng viên (không AI)</CardTitle>
+        <CardDescription>
+          Dựa trên match kỹ năng từ JobDescription và ResumeParsing.
+        </CardDescription>
+      </CardHeader>
+
+      <CardContent className="space-y-4">
+        {/* Controls */}
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <div className="space-y-1">
+            <div className="text-sm font-medium">Chọn Job</div>
+            <select
+              className="w-full rounded-md border px-3 py-2"
+              value={jobPostId ?? ""}
+              onChange={(e) => setJobPostId(Number(e.target.value))}
+            >
+              {jobs.map((j) => (
+                <option
+                  key={j.id}
+                  value={j.id}
+                >
+                  #{j.id} — {j.status}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="space-y-1">
+            <div className="text-sm font-medium">Limit</div>
+            <input
+              className="w-full rounded-md border px-3 py-2"
+              type="number"
+              min={1}
+              max={100}
+              value={limit}
+              onChange={(e) => setLimit(Number(e.target.value))}
+            />
+          </div>
+
+          <div className="space-y-1">
+            <div className="text-sm font-medium">Min skill coverage (0..1)</div>
+            <input
+              className="w-full rounded-md border px-3 py-2"
+              value={minSkillCoverage}
+              onChange={(e) => setMinSkillCoverage(e.target.value)}
+              placeholder="0.2"
+            />
+          </div>
+
+          <div className="flex items-center gap-2 pt-6">
+            <input
+              type="checkbox"
+              checked={includeApplied}
+              onChange={(e) => setIncludeApplied(e.target.checked)}
+            />
+            <span className="text-sm">Bao gồm ứng viên đã apply</span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={requireResumeParsing}
+              onChange={(e) => setRequireResumeParsing(e.target.checked)}
+            />
+            <span className="text-sm">Yêu cầu có ResumeParsing</span>
+          </div>
+        </div>
+
+        <Button
+          onClick={run}
+          disabled={loading || jobs.length === 0}
+        >
+          {loading ? "Đang gợi ý..." : "Gợi ý ứng viên"}
+        </Button>
+
+        {error && <div className="text-sm text-red-600">{error}</div>}
+
+        {/* Results */}
+        {result && (
+          <div className="space-y-3">
+            <div className="text-muted-foreground text-sm">
+              Tìm thấy {result.count} ứng viên — hiển thị{" "}
+              {result.results.length}
+            </div>
+
+            <div className="space-y-3">
+              {result.results.map((c) => (
+                <div
+                  key={c.userId}
+                  className="rounded-md border p-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="font-medium">
+                      {c.displayName ?? `User #${c.userId}`}
+                    </div>
+                    <div className="text-sm">
+                      Score: <b>{c.score}</b> — Coverage:{" "}
+                      <b>{Math.round(c.skillCoverage * 100)}%</b>
+                    </div>
+                  </div>
+
+                  <div className="text-muted-foreground text-sm">
+                    {c.email} {c.phoneNumber ? `• ${c.phoneNumber}` : ""}
+                    {c.latestStage ? ` • Stage: ${c.latestStage}` : ""}
+                  </div>
+
+                  {!!c.matchedSkills?.length && (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {c.matchedSkills.slice(0, 20).map((s) => (
+                        <span
+                          key={s}
+                          className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs"
+                        >
+                          {s}
+                        </span>
+                      ))}
+                      {c.matchedSkills.length > 20 && (
+                        <span className="text-muted-foreground text-xs">
+                          +{c.matchedSkills.length - 20} skills
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 /* =========================================================================
    12. PAGE SHELL
    ========================================================================= */
@@ -3026,6 +3275,11 @@ export function CompanyAiDashboardShell({ companyId }: { companyId: number }) {
             <div className="grid gap-4 lg:grid-cols-12">
               <div className="space-y-4 lg:col-span-7">
                 <JobPostsTable data={data} />
+                <CandidateRecommendationNoAiPanel
+                  data={data}
+                  API_BASE={API_BASE}
+                />
+
                 <EngagementDetailPanel data={data} />
               </div>
               <div className="lg:col-span-5">
